@@ -31,6 +31,8 @@ import { formatLKR, formatLKRCompact, getStockStatus } from '../utils/format';
 
 export function DashboardPage({
   business,
+  userName = '',
+  isDemoMode = false,
   products,
   transactions,
   monthlySeries,
@@ -53,8 +55,12 @@ export function DashboardPage({
   const pendingTasks = marketingTasks.filter((t) => !t.completed);
   const recentTransactions = transactions.slice(0, 4);
 
-  // Today's date display
+  // Today's date display & dynamic greeting
   const today = new Date();
+  const hour = today.getHours();
+  const timeGreeting =
+    hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening';
+  const displayName = userName?.trim()?.split(/\s+/)[0] || business?.shortName || 'there';
   const dateStr = today.toLocaleDateString('en-LK', {
     weekday: 'long',
     year: 'numeric',
@@ -71,7 +77,7 @@ export function DashboardPage({
             {business.shortName} • {dateStr}
           </p>
           <h1 className="text-2xl font-bold text-[#0F172A] tracking-tight mt-0.5">
-            Good Morning, Kavinda! 👋
+            {timeGreeting}, {displayName}! 👋
           </h1>
           <p className="text-sm text-[#64748B] mt-0.5">
             Here's what's happening with your business today.
@@ -98,12 +104,15 @@ export function DashboardPage({
       </div>
 
       {/* Demo Badge */}
-      <div className="flex items-center gap-2 px-3 py-2 bg-[#FFFBEB] border border-[#FDE68A] rounded-xl text-xs text-[#92400E] w-fit">
-        <Info className="w-3.5 h-3.5 shrink-0" />
-        <span>
-          <strong>Demo Data:</strong> All figures shown are sample data for FreshMart Grocery, Deraniyagala.
-        </span>
-      </div>
+      {isDemoMode && (
+        <div className="flex items-center gap-2 px-3 py-2 bg-[#FFFBEB] border border-[#FDE68A] rounded-xl text-xs text-[#92400E] w-fit">
+          <Info className="w-3.5 h-3.5 shrink-0" />
+          <span>
+            <strong>Demo Data:</strong> All figures shown are sample data for{' '}
+            {business.name || business.shortName}.
+          </span>
+        </div>
+      )}
 
       {/* 6 KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">

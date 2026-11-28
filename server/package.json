@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node --watch server.js",
     "start": "node server.js",
+    "seed:demo": "node scripts/seedDemo.js",
     "test": "vitest run"
   },
   "dependencies": {

@@ -4,7 +4,7 @@ import { Button } from '../components/ui/Button';
 import { FormField, inputClass } from '../components/ui/FormField';
 import { useAuth } from '../hooks/useAuth';
 
-export function LoginPage({ onGoRegister, onGoForgot, onDemoMode }) {
+export function LoginPage({ onGoRegister, onGoForgot, onDemoMode, onSuccess }) {
   const { loginWithEmail, loginWithGoogle, authError } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -23,6 +23,7 @@ export function LoginPage({ onGoRegister, onGoForgot, onDemoMode }) {
     setSubmitting(true);
     try {
       await loginWithEmail(email.trim(), password, rememberMe);
+      onSuccess?.();
     } catch (err) {
       setLocalError(err.message);
     } finally {
@@ -34,7 +35,8 @@ export function LoginPage({ onGoRegister, onGoForgot, onDemoMode }) {
     setLocalError('');
     setSubmitting(true);
     try {
-      await loginWithGoogle();
+      const res = await loginWithGoogle();
+      if (!res?.redirected) onSuccess?.();
     } catch (err) {
       setLocalError(err.message);
     } finally {
@@ -161,9 +163,47 @@ export function LoginPage({ onGoRegister, onGoForgot, onDemoMode }) {
               Create an account
             </button>
           </p>
-          <Button variant="ghost" size="sm" className="w-full" onClick={onDemoMode}>
-            Explore Offline Demo (FreshMart Grocery)
-          </Button>
+
+          <div className="pt-2 border-t border-[#E2E8F0] space-y-2 text-left">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] text-center">
+              Instant Demo Accounts
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full justify-between"
+              onClick={() => onDemoMode('demo-freshmart')}
+            >
+              <span>Demo Customer: FreshMart Grocery</span>
+              <span className="text-[11px] font-normal text-[#1D7AFC]">Primary</span>
+            </Button>
+            <div className="grid grid-cols-3 gap-1.5">
+              <button
+                type="button"
+                onClick={() => onDemoMode('demo-bakery')}
+                className="px-2 py-1.5 text-[11px] font-medium rounded-lg border border-[#E2E8F0] bg-[#F6F8FC] text-[#334155] hover:border-[#1D7AFC] hover:text-[#1D7AFC] transition-colors truncate"
+                title="Ceylon Roast & Crumb (Bakery Demo)"
+              >
+                Bakery Demo
+              </button>
+              <button
+                type="button"
+                onClick={() => onDemoMode('demo-clothing')}
+                className="px-2 py-1.5 text-[11px] font-medium rounded-lg border border-[#E2E8F0] bg-[#F6F8FC] text-[#334155] hover:border-[#1D7AFC] hover:text-[#1D7AFC] transition-colors truncate"
+                title="Serendib Style Boutique (Clothing Demo)"
+              >
+                Boutique Demo
+              </button>
+              <button
+                type="button"
+                onClick={() => onDemoMode('demo-admin')}
+                className="px-2 py-1.5 text-[11px] font-semibold rounded-lg border border-[#CBD5E1] bg-[#EFF6FF] text-[#1D7AFC] hover:bg-[#DBEAFE] transition-colors truncate"
+                title="Admin Dashboard Monitor"
+              >
+                Admin Demo
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>

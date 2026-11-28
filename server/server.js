@@ -12,6 +12,23 @@ async function startServer() {
       console.log(`BizBoost AI server listening on port ${env.PORT} (${env.NODE_ENV})`);
     });
 
+    server.once('error', async (error) => {
+      if (error.code === 'EADDRINUSE') {
+        console.error(
+          `Port ${env.PORT} is already in use. Stop the other server or set PORT to an available port.`
+        );
+      } else {
+        console.error('Failed to start HTTP server:', error);
+      }
+
+      try {
+        await disconnectDB();
+      } catch (disconnectError) {
+        console.error('Failed to disconnect MongoDB after server startup failure:', disconnectError);
+      }
+      process.exitCode = 1;
+    });
+
     const shutdown = async (signal) => {
       console.log(`Received ${signal}. Shutting down gracefully...`);
       server.close(async () => {

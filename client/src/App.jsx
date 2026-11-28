@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Sidebar } from './components/layout/Sidebar';
 import { TopBar } from './components/layout/TopBar';
 import { Toast } from './components/ui/Toast';
@@ -23,6 +24,11 @@ import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { BusinessOnboardingPage } from './pages/AuthPage';
+import {
+  PrivacyPolicyPage,
+  TermsPage,
+  NotFoundPage,
+} from './pages/LegalAndNotFoundPages';
 import { DashboardPage } from './pages/DashboardPage';
 import {
   MarketingWeeklyPlanPage,
@@ -39,26 +45,56 @@ import {
 import { FinanceOverviewPage, TransactionsLedgerPage } from './pages/FinancePage';
 import { AdvisorPage } from './pages/AdvisorPage';
 import { NotificationsPage, SettingsPage } from './pages/NotificationsAndSettingsPage';
+import { AdminDashboardPage } from './pages/AdminDashboardPage';
+import { DEMO_ACCOUNTS, getDemoDataset, getDemoAccountMeta } from './data/demoAccounts';
+
+const PAGE_TO_PATH = {
+  admin: '/admin',
+  dashboard: '/dashboard',
+  'marketing-plans': '/marketing',
+  'marketing-generator': '/marketing/content',
+  'marketing-promotions': '/marketing/promotions',
+  'marketing-reviews': '/marketing/reviews',
+  'inventory-products': '/inventory',
+  'inventory-add': '/inventory/add',
+  'stock-alerts': '/inventory/alerts',
+  'stock-history': '/inventory/history',
+  'finance-overview': '/finance',
+  'finance-income': '/finance/income',
+  'finance-expenses': '/finance/expenses',
+  'finance-transactions': '/finance/transactions',
+  'finance-reports': '/finance/reports',
+  'ai-advisor': '/advisor',
+  notifications: '/notifications',
+  settings: '/settings',
+};
+
+const PATH_TO_PAGE = Object.fromEntries(
+  Object.entries(PAGE_TO_PATH).map(([k, v]) => [v, k])
+);
 
 export default function App() {
+  const navigate = useNavigate();
+  const location = useLocation();
   const {
     isAuthenticated,
     isDemoMode,
+    demoAccountId,
+    isAdmin,
+    mongoUser,
     mongoBusiness,
     loading: authLoading,
     logout,
     enterDemoMode,
+    switchDemoAccount,
     refreshProfile,
   } = useAuth();
 
-  const [authScreen, setAuthScreen] = useState('login'); // 'login' | 'register' | 'forgot'
-  const [showLanding, setShowLanding] = useState(false);
   const [onboardingLoading, setOnboardingLoading] = useState(false);
   const [onboardingError, setOnboardingError] = useState('');
   const [dataLoading, setDataLoading] = useState(false);
   const [dataError, setDataError] = useState('');
 
-  const [activePage, setActivePage] = useState('dashboard');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -81,6 +117,12 @@ export default function App() {
   const [reviews, setReviews] = useState(INITIAL_REVIEWS);
   const [recommendations, setRecommendations] = useState(INITIAL_AI_RECOMMENDATIONS);
   const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
+
+  const activePage = PATH_TO_PAGE[location.pathname] || 'dashboard';
+  const navigateToPage = (pageId) => {
+    const path = PAGE_TO_PATH[pageId] || '/dashboard';
+    navigate(path);
+  };
 
   const showToast = useCallback((msg) => {
     setToast(msg);
@@ -264,12 +306,31 @@ export default function App() {
     }
   }, [isAuthenticated, mongoBusiness, isDemoMode, loadLiveBusinessData]);
 
+  useEffect(() => {
+    if (isDemoMode && !isAuthenticated) {
+      const ds = getDemoDataset(demoAccountId);
+      setBusinesses(ds.businesses);
+      setActiveBusinessId(ds.businesses[0]?.id || 'biz-freshmart');
+      setProducts(ds.products);
+      setMovements(ds.movements);
+      setTransactions(ds.transactions);
+      setPlansByLang(ds.plansByLang);
+      setPromotions(ds.promotions);
+      setReviews(ds.reviews);
+      setRecommendations(ds.recommendations);
+      setNotifications(ds.notifications);
+      setDataError('');
+      setDataLoading(false);
+    }
+  }, [isDemoMode, isAuthenticated, demoAccountId]);
+
   const handleCreateBusiness = async (form) => {
     setOnboardingLoading(true);
     setOnboardingError('');
     try {
       await api.business.create(form);
       await refreshProfile();
+      navigate('/dashboard');
     } catch (err) {
       setOnboardingError(err.message);
     } finally {
@@ -344,7 +405,7 @@ export default function App() {
         await loadLiveBusinessData();
         showToast('Your changes have been saved successfully.');
         setEditingProduct(null);
-        setActivePage('inventory-products');
+        navigate('/inventory');
       } catch (err) {
         showToast(err.message);
       }
@@ -366,7 +427,7 @@ export default function App() {
       showToast(`Added ${data.name}`);
     }
     setEditingProduct(null);
-    setActivePage('inventory-products');
+    navigate('/inventory');
   };
 
   const handleToggleMarketingTask = async (taskId) => {
@@ -404,59 +465,205 @@ export default function App() {
   const lowStockCount = products.filter((p) => p.currentStock <= p.minStock).length;
   const unreadNotifications = notifications.filter((n) => !n.read).length;
 
-  if (showLanding) {
-    return (
-      <LandingPage
-        onEnterApp={() => {
-          setShowLanding(false);
-          setActivePage('dashboard');
-        }}
-      />
-    );
-  }
-
-  const authFallback =
-    authScreen === 'register' ? (
-      <RegisterPage
-        onGoLogin={() => setAuthScreen('login')}
-        onDemoMode={() => {
-          enterDemoMode();
-          showToast('Running in Offline Demo Mode');
-        }}
-      />
-    ) : authScreen === 'forgot' ? (
-      <ForgotPasswordPage onGoLogin={() => setAuthScreen('login')} />
-    ) : (
-      <LoginPage
-        onGoRegister={() => setAuthScreen('register')}
-        onGoForgot={() => setAuthScreen('forgot')}
-        onDemoMode={() => {
-          enterDemoMode();
-          showToast('Running in Offline Demo Mode');
-        }}
-      />
-    );
-
-  const renderPage = () => {
-    if (dataLoading) return <LoadingState />;
-    if (dataError) return <ErrorState message={dataError} onRetry={loadLiveBusinessData} />;
-
-    switch (activePage) {
-      case 'dashboard':
-        return (
-          <DashboardPage
-            business={activeBusiness}
-            products={products}
-            transactions={transactions}
-            monthlySeries={MONTHLY_FINANCE_SERIES}
-            marketingTasks={plansByLang[language] || []}
-            onToggleTask={handleToggleMarketingTask}
-            recommendations={recommendations}
-            onNavigate={setActivePage}
+  const renderProtectedApp = (content) => (
+    <ProtectedRoute>
+      {!authLoading &&
+      isAuthenticated &&
+      mongoUser &&
+      !mongoBusiness &&
+      !isDemoMode &&
+      mongoUser.role !== 'ADMIN' ? (
+        <BusinessOnboardingPage
+          onCreateBusiness={handleCreateBusiness}
+          onSignOut={async () => {
+            await logout();
+            navigate('/login');
+          }}
+          loading={onboardingLoading}
+          error={onboardingError}
+        />
+      ) : (
+        <div className="min-h-screen bg-[#F6F8FC] text-[#0F172A]">
+          <Sidebar
+            activePage={activePage}
+            onNavigate={(page) => {
+              if (page === 'inventory-add') setEditingProduct(null);
+              navigateToPage(page);
+            }}
+            collapsed={sidebarCollapsed}
+            onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+            mobileOpen={mobileMenuOpen}
+            onCloseMobile={() => setMobileMenuOpen(false)}
+            onOpenLanding={() => navigate('/')}
+            onLogout={async () => {
+              await logout();
+              navigate('/login');
+              showToast('Signed out');
+            }}
+            badges={{ lowStockCount, unreadNotifications }}
+            isAdmin={isAdmin}
+            isDemoMode={isDemoMode}
+            demoAccountId={demoAccountId}
+            demoAccounts={DEMO_ACCOUNTS}
+            onSelectDemoAccount={(accountId) => {
+              switchDemoAccount(accountId);
+              const meta = getDemoAccountMeta(accountId);
+              navigate(accountId === 'demo-admin' ? '/admin' : '/dashboard');
+              showToast(`Switched to ${meta.businessName}`);
+            }}
           />
-        );
-      case 'marketing-plans':
-        return (
+
+          <div
+            className={`min-h-screen flex flex-col transition-all duration-200 ${
+              sidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-64'
+            }`}
+          >
+            <TopBar
+              activePage={activePage}
+              onOpenMobileMenu={() => setMobileMenuOpen(true)}
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              unreadNotifications={unreadNotifications}
+              onOpenNotifications={() => navigate('/notifications')}
+              businesses={businesses}
+              activeBusinessId={activeBusinessId}
+              onChangeBusiness={(id) => {
+                setActiveBusinessId(id);
+                showToast('Switched business');
+              }}
+            />
+
+            <main className="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto">
+              {dataLoading ? (
+                <LoadingState />
+              ) : dataError ? (
+                <ErrorState message={dataError} onRetry={loadLiveBusinessData} />
+              ) : (
+                content
+              )}
+            </main>
+          </div>
+
+          <Toast message={toast} onDismiss={() => setToast('')} />
+        </div>
+      )}
+    </ProtectedRoute>
+  );
+
+  return (
+    <Routes>
+      {/* Public Routes */}
+      <Route path="/" element={<LandingPage />} />
+      <Route
+        path="/login"
+        element={
+          isAuthenticated && (mongoBusiness || mongoUser?.role === 'ADMIN') ? (
+            <Navigate to={mongoUser?.role === 'ADMIN' ? '/admin' : '/dashboard'} replace />
+          ) : (
+            <LoginPage
+              onGoRegister={() => navigate('/register')}
+              onGoForgot={() => navigate('/forgot-password')}
+              onSuccess={() => navigate('/dashboard')}
+              onDemoMode={(accountId = 'demo-freshmart') => {
+                enterDemoMode(accountId);
+                const meta = getDemoAccountMeta(accountId);
+                navigate(accountId === 'demo-admin' ? '/admin' : '/dashboard');
+                showToast(`Demo Mode: ${meta.businessName}`);
+              }}
+            />
+          )
+        }
+      />
+      <Route
+        path="/register"
+        element={
+          isAuthenticated && (mongoBusiness || mongoUser?.role === 'ADMIN') ? (
+            <Navigate to={mongoUser?.role === 'ADMIN' ? '/admin' : '/dashboard'} replace />
+          ) : (
+            <RegisterPage
+              onGoLogin={() => navigate('/login')}
+              onSuccess={() => navigate('/dashboard')}
+              onDemoMode={(accountId = 'demo-freshmart') => {
+                enterDemoMode(accountId);
+                const meta = getDemoAccountMeta(accountId);
+                navigate(accountId === 'demo-admin' ? '/admin' : '/dashboard');
+                showToast(`Demo Mode: ${meta.businessName}`);
+              }}
+            />
+          )
+        }
+      />
+      <Route
+        path="/forgot-password"
+        element={<ForgotPasswordPage onGoLogin={() => navigate('/login')} />}
+      />
+      <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+      <Route path="/terms" element={<TermsPage />} />
+
+      {/* Protected Application Routes */}
+      <Route
+        path="/admin"
+        element={renderProtectedApp(
+          isAdmin ? (
+            <AdminDashboardPage
+              isDemoMode={isDemoMode}
+              isAuthenticated={isAuthenticated}
+              currentUserId={mongoUser?._id || null}
+              onSelectDemoAccount={(accountId) => {
+                switchDemoAccount(accountId);
+                const meta = getDemoAccountMeta(accountId);
+                navigate(accountId === 'demo-admin' ? '/admin' : '/dashboard');
+                showToast(`Switched to ${meta.businessName}`);
+              }}
+              onShowToast={showToast}
+            />
+          ) : (
+            <div className="bg-white border border-[#E2E8F0] rounded-2xl p-8 text-center space-y-3 max-w-lg mx-auto my-10">
+              <h2 className="text-lg font-bold text-[#0F172A]">Admin Access Required</h2>
+              <p className="text-sm text-[#64748B]">
+                This monitor is restricted to platform administrators.
+              </p>
+              <button
+                type="button"
+                onClick={() => navigate('/dashboard')}
+                className="px-4 py-2 rounded-full bg-[#1D7AFC] text-white text-sm font-medium"
+              >
+                Back to Dashboard
+              </button>
+            </div>
+          )
+        )}
+      />
+      <Route
+        path="/dashboard"
+        element={
+          !isDemoMode && isAuthenticated && mongoUser?.role === 'ADMIN' && !mongoBusiness ? (
+            <Navigate to="/admin" replace />
+          ) : (
+            renderProtectedApp(
+              <DashboardPage
+                business={activeBusiness}
+                userName={
+                  isDemoMode
+                    ? getDemoAccountMeta(demoAccountId).userName
+                    : mongoUser?.name || ''
+                }
+                isDemoMode={isDemoMode}
+                products={products}
+                transactions={transactions}
+                monthlySeries={MONTHLY_FINANCE_SERIES}
+                marketingTasks={plansByLang[language] || []}
+                onToggleTask={handleToggleMarketingTask}
+                recommendations={recommendations}
+                onNavigate={navigateToPage}
+              />
+            )
+          )
+        }
+      />
+      <Route
+        path="/marketing"
+        element={renderProtectedApp(
           <MarketingWeeklyPlanPage
             language={language}
             onChangeLanguage={setLanguage}
@@ -497,9 +704,11 @@ export default function App() {
             }}
             onCopy={handleCopy}
           />
-        );
-      case 'marketing-generator':
-        return (
+        )}
+      />
+      <Route
+        path="/marketing/content"
+        element={renderProtectedApp(
           <ContentGeneratorPage
             business={activeBusiness}
             onCopy={handleCopy}
@@ -520,12 +729,14 @@ export default function App() {
               return null;
             }}
           />
-        );
-      case 'marketing-promotions':
-        return (
+        )}
+      />
+      <Route
+        path="/marketing/promotions"
+        element={renderProtectedApp(
           <PromotionsPage
             promotions={promotions}
-            onSavePromotion={(promo) => {
+            onSave={(promo) => {
               if (promo.id) {
                 setPromotions((prev) => prev.map((p) => (p.id === promo.id ? promo : p)));
               } else {
@@ -533,28 +744,23 @@ export default function App() {
               }
               showToast('Promotion saved');
             }}
-            onDeletePromotion={(id) => {
+            onDelete={(id) => {
               setPromotions((prev) => prev.filter((p) => p.id !== id));
               showToast('Promotion removed');
             }}
-            onApprovePromotion={(id) => {
-              setPromotions((prev) =>
-                prev.map((p) => (p.id === id ? { ...p, source: 'Owner Approved' } : p))
-              );
-              showToast('Promotion approved');
-            }}
+            onCopy={handleCopy}
           />
-        );
-      case 'marketing-reviews':
-        return (
+        )}
+      />
+      <Route
+        path="/marketing/reviews"
+        element={renderProtectedApp(
           <ReviewRepliesPage
             reviews={reviews}
             onGenerateReply={async (review) => {
               if (!isDemoMode && isAuthenticated) {
                 try {
-                  const res = await api.marketing.generateReviewReply(review.id, {
-                    language,
-                  });
+                  const res = await api.marketing.generateReviewReply(review.id, { language });
                   await loadLiveBusinessData();
                   showToast(
                     res.source === 'gemini'
@@ -586,18 +792,20 @@ export default function App() {
             }}
             onCopy={handleCopy}
           />
-        );
-      case 'inventory-products':
-        return (
+        )}
+      />
+      <Route
+        path="/inventory"
+        element={renderProtectedApp(
           <InventoryProductsPage
             products={products}
             onNavigateAdd={() => {
               setEditingProduct(null);
-              setActivePage('inventory-add');
+              navigate('/inventory/add');
             }}
             onEditProduct={(p) => {
               setEditingProduct(p);
-              setActivePage('inventory-add');
+              navigate('/inventory/add');
             }}
             onDeleteProduct={async (id) => {
               if (!isDemoMode && isAuthenticated) {
@@ -610,57 +818,58 @@ export default function App() {
             }}
             onStockMove={handleStockMove}
           />
-        );
-      case 'inventory-add':
-        return (
+        )}
+      />
+      <Route
+        path="/inventory/add"
+        element={renderProtectedApp(
           <ProductFormPage
             initialProduct={editingProduct}
             existingSkus={products.map((p) => p.sku.toUpperCase())}
             onSave={handleSaveProduct}
             onCancel={() => {
               setEditingProduct(null);
-              setActivePage('inventory-products');
+              navigate('/inventory');
             }}
           />
-        );
-      case 'stock-alerts':
-        return (
+        )}
+      />
+      <Route
+        path="/inventory/alerts"
+        element={renderProtectedApp(
           <StockAlertsPage
             products={products}
             resolvedCount={resolvedAlertsCount}
             onViewProduct={(p) => {
               setEditingProduct(p);
-              setActivePage('inventory-add');
+              navigate('/inventory/add');
             }}
             onResolveRestock={(id, qty) => {
               handleStockMove(id, 'IN', qty, 'Restocked from Stock Alerts');
               setResolvedAlertsCount((c) => c + 1);
             }}
           />
-        );
-      case 'stock-history':
-        return <StockHistoryPage movements={movements} />;
-      case 'finance-overview':
-        return (
+        )}
+      />
+      <Route
+        path="/inventory/history"
+        element={renderProtectedApp(<StockHistoryPage movements={movements} />)}
+      />
+      <Route
+        path="/finance"
+        element={renderProtectedApp(
           <FinanceOverviewPage
             transactions={transactions}
             monthlySeries={MONTHLY_FINANCE_SERIES}
-            onNavigate={setActivePage}
+            onNavigate={navigateToPage}
           />
-        );
-      case 'finance-income':
-      case 'finance-expenses':
-      case 'finance-transactions':
-      case 'finance-reports': {
-        const modeMap = {
-          'finance-income': 'INCOME',
-          'finance-expenses': 'EXPENSE',
-          'finance-transactions': 'ALL',
-          'finance-reports': 'REPORTS',
-        };
-        return (
+        )}
+      />
+      <Route
+        path="/finance/income"
+        element={renderProtectedApp(
           <TransactionsLedgerPage
-            mode={modeMap[activePage]}
+            mode="INCOME"
             transactions={transactions}
             onAddTransaction={async (tx) => {
               if (!isDemoMode && isAuthenticated) {
@@ -668,8 +877,7 @@ export default function App() {
                   type: tx.type,
                   category: tx.category,
                   amountMinor: Math.round(tx.amount * 100),
-                  amountPaidMinor:
-                    tx.status === 'Paid' ? Math.round(tx.amount * 100) : 0,
+                  amountPaidMinor: tx.status === 'Paid' ? Math.round(tx.amount * 100) : 0,
                   paymentMethod: tx.method,
                   transactionDate: tx.date,
                   description: tx.description,
@@ -678,7 +886,7 @@ export default function App() {
               } else {
                 setTransactions((prev) => [{ ...tx, id: `tx-${Date.now()}` }, ...prev]);
               }
-              showToast('Transaction saved');
+              showToast('Income saved');
             }}
             onUpdateTransaction={(tx) => {
               setTransactions((prev) => prev.map((t) => (t.id === tx.id ? tx : t)));
@@ -693,12 +901,86 @@ export default function App() {
               }
               showToast('Transaction deleted');
             }}
+          />
+        )}
+      />
+      <Route
+        path="/finance/expenses"
+        element={renderProtectedApp(
+          <TransactionsLedgerPage
+            mode="EXPENSE"
+            transactions={transactions}
+            onAddTransaction={async (tx) => {
+              if (!isDemoMode && isAuthenticated) {
+                await api.transactions.create({
+                  type: tx.type,
+                  category: tx.category,
+                  amountMinor: Math.round(tx.amount * 100),
+                  amountPaidMinor: Math.round(tx.amount * 100),
+                  paymentMethod: tx.method,
+                  transactionDate: tx.date,
+                  description: tx.description,
+                });
+                await loadLiveBusinessData();
+              } else {
+                setTransactions((prev) => [{ ...tx, id: `tx-${Date.now()}` }, ...prev]);
+              }
+              showToast('Expense saved');
+            }}
+            onUpdateTransaction={(tx) => {
+              setTransactions((prev) => prev.map((t) => (t.id === tx.id ? tx : t)));
+              showToast('Transaction updated');
+            }}
+            onDeleteTransaction={async (id) => {
+              if (!isDemoMode && isAuthenticated) {
+                await api.transactions.remove(id);
+                await loadLiveBusinessData();
+              } else {
+                setTransactions((prev) => prev.filter((t) => t.id !== id));
+              }
+              showToast('Transaction deleted');
+            }}
+          />
+        )}
+      />
+      <Route
+        path="/finance/transactions"
+        element={renderProtectedApp(
+          <TransactionsLedgerPage
+            mode="ALL"
+            transactions={transactions}
+            onAddTransaction={(tx) => {
+              setTransactions((prev) => [{ ...tx, id: `tx-${Date.now()}` }, ...prev]);
+              showToast('Transaction saved');
+            }}
+            onUpdateTransaction={(tx) => {
+              setTransactions((prev) => prev.map((t) => (t.id === tx.id ? tx : t)));
+              showToast('Transaction updated');
+            }}
+            onDeleteTransaction={(id) => {
+              setTransactions((prev) => prev.filter((t) => t.id !== id));
+              showToast('Transaction deleted');
+            }}
+          />
+        )}
+      />
+      <Route
+        path="/finance/reports"
+        element={renderProtectedApp(
+          <TransactionsLedgerPage
+            mode="REPORTS"
+            transactions={transactions}
+            onAddTransaction={(tx) => {
+              setTransactions((prev) => [{ ...tx, id: `tx-${Date.now()}` }, ...prev]);
+              showToast('Transaction saved');
+            }}
             onExportToast={() => showToast('Exported CSV report')}
           />
-        );
-      }
-      case 'ai-advisor':
-        return (
+        )}
+      />
+      <Route
+        path="/advisor"
+        element={renderProtectedApp(
           <AdvisorPage
             recommendations={recommendations}
             onRefresh={async () => {
@@ -708,11 +990,13 @@ export default function App() {
               }
               showToast('AI Business Advisor refreshed');
             }}
-            onNavigate={setActivePage}
+            onNavigate={navigateToPage}
           />
-        );
-      case 'notifications':
-        return (
+        )}
+      />
+      <Route
+        path="/notifications"
+        element={renderProtectedApp(
           <NotificationsPage
             notifications={notifications}
             onMarkAllRead={async () => {
@@ -731,11 +1015,13 @@ export default function App() {
                 prev.map((n) => (n.id === id ? { ...n, read: !n.read } : n))
               );
             }}
-            onNavigate={setActivePage}
+            onNavigate={navigateToPage}
           />
-        );
-      case 'settings':
-        return (
+        )}
+      />
+      <Route
+        path="/settings"
+        element={renderProtectedApp(
           <SettingsPage
             business={activeBusiness}
             onSaveBusiness={async (updated) => {
@@ -756,69 +1042,11 @@ export default function App() {
               showToast('Your changes have been saved successfully.');
             }}
           />
-        );
-      default:
-        return null;
-    }
-  };
+        )}
+      />
 
-  return (
-    <ProtectedRoute fallback={authFallback}>
-      {!authLoading && isAuthenticated && !mongoBusiness && !isDemoMode ? (
-        <BusinessOnboardingPage
-          onCreateBusiness={handleCreateBusiness}
-          loading={onboardingLoading}
-          error={onboardingError}
-        />
-      ) : (
-        <div className="min-h-screen bg-[#F6F8FC] text-[#0F172A]">
-          <Sidebar
-            activePage={activePage}
-            onNavigate={(page) => {
-              if (page === 'inventory-add') setEditingProduct(null);
-              setActivePage(page);
-            }}
-            collapsed={sidebarCollapsed}
-            onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
-            mobileOpen={mobileMenuOpen}
-            onCloseMobile={() => setMobileMenuOpen(false)}
-            onOpenLanding={() => setShowLanding(true)}
-            onLogout={async () => {
-              await logout();
-              setAuthScreen('login');
-              showToast('Signed out');
-            }}
-            badges={{ lowStockCount, unreadNotifications }}
-          />
-
-          <div
-            className={`min-h-screen flex flex-col transition-all duration-200 ${
-              sidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-64'
-            }`}
-          >
-            <TopBar
-              activePage={activePage}
-              onOpenMobileMenu={() => setMobileMenuOpen(true)}
-              searchQuery={searchQuery}
-              onSearchChange={setSearchQuery}
-              unreadNotifications={unreadNotifications}
-              onOpenNotifications={() => setActivePage('notifications')}
-              businesses={businesses}
-              activeBusinessId={activeBusinessId}
-              onChangeBusiness={(id) => {
-                setActiveBusinessId(id);
-                showToast('Switched business');
-              }}
-            />
-
-            <main className="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto">
-              {renderPage()}
-            </main>
-          </div>
-
-          <Toast message={toast} onDismiss={() => setToast('')} />
-        </div>
-      )}
-    </ProtectedRoute>
+      {/* 404 Fallback */}
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
   );
 }

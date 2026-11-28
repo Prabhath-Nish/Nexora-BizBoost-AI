@@ -1,4 +1,5 @@
-import admin from 'firebase-admin';
+import { getApps, initializeApp, cert } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
 import { env } from './env.js';
 import { AppError } from '../utils/AppError.js';
 
@@ -20,11 +21,12 @@ export function getFirebaseAuth() {
   }
 
   if (!firebaseApp) {
-    if (admin.apps.length > 0) {
-      firebaseApp = admin.app();
+    const existingApps = getApps();
+    if (existingApps.length > 0) {
+      firebaseApp = existingApps[0];
     } else {
-      firebaseApp = admin.initializeApp({
-        credential: admin.credential.cert({
+      firebaseApp = initializeApp({
+        credential: cert({
           projectId: env.FIREBASE_PROJECT_ID,
           clientEmail: env.FIREBASE_CLIENT_EMAIL,
           privateKey: env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n'),
@@ -33,7 +35,7 @@ export function getFirebaseAuth() {
     }
   }
 
-  return admin.auth(firebaseApp);
+  return getAuth(firebaseApp);
 }
 
 export async function verifyFirebaseIdToken(idToken) {

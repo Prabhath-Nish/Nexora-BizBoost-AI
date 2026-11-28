@@ -23,6 +23,7 @@ import {
   Zap,
   Globe,
   LogOut,
+  ShieldCheck,
 } from 'lucide-react';
 
 export const NAV_GROUPS = [
@@ -81,7 +82,22 @@ export function Sidebar({
   onOpenLanding,
   onLogout,
   badges = {},
+  isAdmin = false,
+  isDemoMode = false,
+  demoAccountId = 'demo-freshmart',
+  demoAccounts = [],
+  onSelectDemoAccount,
 }) {
+  const navGroups = isAdmin
+    ? [
+        {
+          label: 'Administration',
+          items: [{ id: 'admin', label: 'Admin Monitor', icon: ShieldCheck }],
+        },
+        ...NAV_GROUPS,
+      ]
+    : NAV_GROUPS;
+
   const navContent = (isMobile = false) => (
     <div className="flex flex-col h-full bg-white border-r border-[#E2E8F0]">
       {/* Brand Header */}
@@ -136,7 +152,7 @@ export function Sidebar({
 
       {/* Navigation Groups */}
       <nav aria-label="Main navigation" className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
-        {NAV_GROUPS.map((group) => (
+        {navGroups.map((group) => (
           <div key={group.label}>
             {(!collapsed || isMobile) && (
               <p className="px-2.5 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
@@ -198,7 +214,32 @@ export function Sidebar({
       </nav>
 
       {/* Footer Links */}
-      <div className="p-3 border-t border-[#E2E8F0] space-y-1">
+      <div className="p-3 border-t border-[#E2E8F0] space-y-1.5">
+        {isDemoMode && demoAccounts.length > 0 && onSelectDemoAccount && (!collapsed || isMobile) && (
+          <div className="mb-2 p-2.5 rounded-xl bg-[#F6F8FC] border border-[#E2E8F0]">
+            <label
+              htmlFor={isMobile ? 'demo-account-mobile' : 'demo-account-desktop'}
+              className="block text-[10px] font-semibold uppercase tracking-wider text-[#64748B] mb-1"
+            >
+              Demo Account
+            </label>
+            <select
+              id={isMobile ? 'demo-account-mobile' : 'demo-account-desktop'}
+              value={demoAccountId}
+              onChange={(e) => {
+                onSelectDemoAccount(e.target.value);
+                if (isMobile) onCloseMobile();
+              }}
+              className="w-full h-8 px-2 text-xs font-medium bg-white border border-[#E2E8F0] rounded-lg text-[#0F172A] focus:outline-none focus:border-[#1D7AFC]"
+            >
+              {demoAccounts.map((acc) => (
+                <option key={acc.id} value={acc.id}>
+                  {acc.businessName} ({acc.role === 'ADMIN' ? 'Admin' : 'Customer'})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <button
           type="button"
           onClick={() => {

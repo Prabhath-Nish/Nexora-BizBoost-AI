@@ -145,4 +145,25 @@ export const api = {
     markAllRead: () => request('/notifications/read-all', { method: 'PATCH' }),
     resolve: (id) => request(`/notifications/${id}/resolve`, { method: 'PATCH' }),
   },
+  admin: {
+    overview: () => request('/admin/overview'),
+    users: (params = {}) => {
+      const qs = new URLSearchParams(
+        Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null)
+      ).toString();
+      return request(`/admin/users${qs ? `?${qs}` : ''}`);
+    },
+    updateUser: (id, body) =>
+      request(`/admin/users/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(body),
+      }),
+    businesses: (params = {}) => {
+      const qs = new URLSearchParams(
+        Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null)
+      ).toString();
+      return request(`/admin/businesses${qs ? `?${qs}` : ''}`);
+    },
+    audit: () => request('/admin/audit'),
+  },
 };
