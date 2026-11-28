@@ -22,6 +22,7 @@ import {
   X,
   Zap,
   Globe,
+  LogOut,
 } from 'lucide-react';
 
 export const NAV_GROUPS = [
@@ -78,6 +79,7 @@ export function Sidebar({
   mobileOpen,
   onCloseMobile,
   onOpenLanding,
+  onLogout,
   badges = {},
 }) {
   const navContent = (isMobile = false) => (
@@ -195,8 +197,8 @@ export function Sidebar({
         ))}
       </nav>
 
-      {/* View Landing Page Link */}
-      <div className="p-3 border-t border-[#E2E8F0]">
+      {/* Footer Links */}
+      <div className="p-3 border-t border-[#E2E8F0] space-y-1">
         <button
           type="button"
           onClick={() => {
@@ -208,6 +210,19 @@ export function Sidebar({
           <Globe className="w-4 h-4 shrink-0" />
           {(!collapsed || isMobile) && <span>Public Website</span>}
         </button>
+        {onLogout && (
+          <button
+            type="button"
+            onClick={() => {
+              onLogout();
+              if (isMobile) onCloseMobile();
+            }}
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#64748B] hover:text-[#DC2626] hover:bg-red-50 transition-colors"
+          >
+            <LogOut className="w-4 h-4 shrink-0" />
+            {(!collapsed || isMobile) && <span>Sign Out</span>}
+          </button>
+        )}
       </div>
     </div>
   );

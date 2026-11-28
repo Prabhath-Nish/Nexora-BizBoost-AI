@@ -1,9 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import request from 'supertest';
 import mongoose from 'mongoose';
-import jwt from 'jsonwebtoken';
 import { createApp } from '../app.js';
-import { env } from '../config/env.js';
+import * as firebaseConfig from '../config/firebase.js';
 import { User } from '../models/User.js';
 import { Business } from '../models/Business.js';
 import { FinancialTransaction } from '../models/FinancialTransaction.js';
@@ -16,8 +15,8 @@ describe('Module 4: Financial Management & Payment History', () => {
   const userIdB = new mongoose.Types.ObjectId();
   const bizIdB = new mongoose.Types.ObjectId();
 
-  const tokenA = jwt.sign({ sub: String(userIdA) }, env.JWT_SECRET, { expiresIn: '1h' });
-  const tokenB = jwt.sign({ sub: String(userIdB) }, env.JWT_SECRET, { expiresIn: '1h' });
+  const tokenA = 'fb-token-A';
+  const tokenB = 'fb-token-B';
 
   let txStore = [];
   let paymentStore = [];
@@ -27,9 +26,14 @@ describe('Module 4: Financial Management & Payment History', () => {
     paymentStore = [];
     vi.restoreAllMocks();
 
-    vi.spyOn(User, 'findById').mockImplementation(async (id) => {
-      if (String(id) === String(userIdA)) return { _id: userIdA, name: 'Owner A' };
-      if (String(id) === String(userIdB)) return { _id: userIdB, name: 'Owner B' };
+    vi.spyOn(firebaseConfig, 'verifyFirebaseIdToken').mockImplementation(async (t) => {
+      if (t === tokenA) return { uid: 'fb-A', email: 'a@fm.lk', name: 'Owner A' };
+      if (t === tokenB) return { uid: 'fb-B', email: 'b@fm.lk', name: 'Owner B' };
+      throw new Error('Invalid');
+    });
+    vi.spyOn(User, 'findOne').mockImplementation(async (q) => {
+      if (q.firebaseUid === 'fb-A') return { _id: userIdA, firebaseUid: 'fb-A', name: 'Owner A', isActive: true, save: async () => {} };
+      if (q.firebaseUid === 'fb-B') return { _id: userIdB, firebaseUid: 'fb-B', name: 'Owner B', isActive: true, save: async () => {} };
       return null;
     });
 

@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import request from 'supertest';
 import mongoose from 'mongoose';
-import jwt from 'jsonwebtoken';
 import { createApp } from '../app.js';
 import { env } from '../config/env.js';
+import * as firebaseConfig from '../config/firebase.js';
 import { User } from '../models/User.js';
 import { Business } from '../models/Business.js';
 import { Product } from '../models/Product.js';
@@ -21,8 +21,8 @@ describe('Module 5: Marketing Management', () => {
   const prodIdA = new mongoose.Types.ObjectId();
   const prodIdB = new mongoose.Types.ObjectId();
 
-  const tokenA = jwt.sign({ sub: String(userIdA) }, env.JWT_SECRET, { expiresIn: '1h' });
-  const tokenB = jwt.sign({ sub: String(userIdB) }, env.JWT_SECRET, { expiresIn: '1h' });
+  const tokenA = 'fb-token-A';
+  const tokenB = 'fb-token-B';
 
   let plansStore = [];
   let draftsStore = [];
@@ -36,9 +36,14 @@ describe('Module 5: Marketing Management', () => {
     reviewsStore = [];
     vi.restoreAllMocks();
 
-    vi.spyOn(User, 'findById').mockImplementation(async (id) => {
-      if (String(id) === String(userIdA)) return { _id: userIdA, name: 'Owner A' };
-      if (String(id) === String(userIdB)) return { _id: userIdB, name: 'Owner B' };
+    vi.spyOn(firebaseConfig, 'verifyFirebaseIdToken').mockImplementation(async (t) => {
+      if (t === tokenA) return { uid: 'fb-A', email: 'a@fm.lk', name: 'Owner A' };
+      if (t === tokenB) return { uid: 'fb-B', email: 'b@fm.lk', name: 'Owner B' };
+      throw new Error('Invalid');
+    });
+    vi.spyOn(User, 'findOne').mockImplementation(async (q) => {
+      if (q.firebaseUid === 'fb-A') return { _id: userIdA, firebaseUid: 'fb-A', name: 'Owner A', isActive: true, save: async () => {} };
+      if (q.firebaseUid === 'fb-B') return { _id: userIdB, firebaseUid: 'fb-B', name: 'Owner B', isActive: true, save: async () => {} };
       return null;
     });
 
@@ -279,5 +284,98 @@ describe('Module 5: Marketing Management', () => {
     expect(updRes.status).toBe(200);
     expect(updRes.body.data.review.status).toBe('Replied');
     expect(updRes.body.data.review.repliedAt).toBeTruthy();
+  });
+
+  it('handles live Gemini AI generation for plans, drafts, and review replies with fallback', async () => {
+    env.GEMINI_API_KEY = 'test-gemini-key';
+
+    vi.spyOn(Product, 'find').mockResolvedValueOnce([
+      {
+        _id: prodIdA,
+        name: 'Rice 5kg',
+        quantity: 45,
+        sellingPriceMinor: 135000,
+        purchasePriceMinor: 115000,
+      },
+    ]);
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  text: JSON.stringify({
+                    weekTheme: 'Fresh Staples Week',
+                    tasks: [
+                      { day: 'Monday', title: 'T1', description: 'D1', durationMinutes: 10, platform: 'Facebook', content: 'C1', CTA: 'Go' },
+                      { day: 'Tuesday', title: 'T2', description: 'D2', durationMinutes: 10, platform: 'Instagram', content: 'C2', CTA: 'Go' },
+                      { day: 'Wednesday', title: 'T3', description: 'D3', durationMinutes: 10, platform: 'WhatsApp', content: 'C3', CTA: 'Go' },
+                      { day: 'Thursday', title: 'T4', description: 'D4', durationMinutes: 10, platform: 'Google Business Profile', content: 'C4', CTA: 'Go' },
+                      { day: 'Friday', title: 'T5', description: 'D5', durationMinutes: 10, platform: 'WhatsApp', content: 'C5', CTA: 'Go' },
+                    ],
+                  }),
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    });
+
+    const planRes = await request(app)
+      .post('/api/marketing/plans/generate')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ language: 'English' });
+    expect(planRes.status).toBe(201);
+    expect(planRes.body.data.source).toBe('gemini');
+    expect(planRes.body.data.plan.tasks.length).toBe(5);
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  text: JSON.stringify({
+                    headline: 'Fresh Rice 5kg',
+                    caption: 'Available today!',
+                    hashtags: '#FreshMart',
+                    CTA: 'Visit us',
+                    imageDescription: 'Rice bag photo',
+                  }),
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    });
+
+    const draftGen = await request(app)
+      .post('/api/marketing/drafts/generate')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({
+        contentType: 'Promotional post',
+        platform: 'Facebook',
+        product: 'Rice 5kg',
+        language: 'English',
+      });
+    expect(draftGen.status).toBe(200);
+    expect(draftGen.body.data.source).toBe('gemini');
+    expect(draftGen.body.data.generated.headline).toBe('Fresh Rice 5kg');
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({ ok: false, status: 500 });
+    const replyGen = await request(app)
+      .post('/api/marketing/reviews/generate-reply')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ customerName: 'Nimal', rating: 5, text: 'Great!', language: 'English' });
+    expect(replyGen.status).toBe(200);
+    expect(replyGen.body.data.source).toBe('fallback');
+    expect(replyGen.body.data.suggestedReply).toContain('Nimal');
   });
 });

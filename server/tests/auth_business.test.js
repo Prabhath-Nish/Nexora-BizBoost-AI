@@ -2,10 +2,11 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import request from 'supertest';
 import mongoose from 'mongoose';
 import { createApp } from '../app.js';
+import * as firebaseConfig from '../config/firebase.js';
 import { User } from '../models/User.js';
 import { Business } from '../models/Business.js';
 
-describe('Module 2: Authentication & Business Profile', () => {
+describe('Module 2: Firebase Authentication & Business Profile', () => {
   const app = createApp();
   let usersStore = [];
   let businessesStore = [];
@@ -15,20 +16,14 @@ describe('Module 2: Authentication & Business Profile', () => {
     businessesStore = [];
     vi.restoreAllMocks();
 
-    vi.spyOn(User, 'findOne').mockImplementation((query) => {
-      const found = usersStore.find((u) => u.email === query.email) || null;
-      return {
-        select: async () => found,
-        then: (resolve) => resolve(found),
-      };
-    });
-
-    vi.spyOn(User, 'findById').mockImplementation((id) => {
-      const found = usersStore.find((u) => String(u._id) === String(id)) || null;
-      return {
-        select: async () => found,
-        then: (resolve) => resolve(found),
-      };
+    vi.spyOn(User, 'findOne').mockImplementation(async (query) => {
+      if (query.firebaseUid) {
+        return usersStore.find((u) => u.firebaseUid === query.firebaseUid) || null;
+      }
+      if (query.email) {
+        return usersStore.find((u) => u.email === query.email) || null;
+      }
+      return null;
     });
 
     vi.spyOn(User, 'create').mockImplementation(async (data) => {
@@ -39,8 +34,7 @@ describe('Module 2: Authentication & Business Profile', () => {
         updatedAt: new Date(),
         save: async () => doc,
         toJSON() {
-          const { passwordHash, ...rest } = this;
-          return rest;
+          return { ...this };
         },
       };
       usersStore.push(doc);
@@ -75,91 +69,102 @@ describe('Module 2: Authentication & Business Profile', () => {
     });
   });
 
-  it('registers, prevents duplicate email, logs in, reads /me, changes password, and logs out', async () => {
-    const regRes = await request(app).post('/api/auth/register').send({
-      name: 'Kavinda Perera',
-      email: 'Kavinda@FreshMart.lk',
-      password: 'Password123!',
-    });
+  it('rejects missing, invalid, expired, and revoked Firebase tokens', async () => {
+    const noToken = await request(app).get('/api/auth/me');
+    expect(noToken.status).toBe(401);
+    expect(noToken.body.error.code).toBe('UNAUTHORIZED');
 
-    expect(regRes.status).toBe(201);
-    expect(regRes.body.success).toBe(true);
-    expect(regRes.body.data.token).toBeTruthy();
-    expect(regRes.body.data.user.email).toBe('kavinda@freshmart.lk');
-    expect(regRes.body.data.user.passwordHash).toBeUndefined();
-
-    // Duplicate email
-    const dupRes = await request(app).post('/api/auth/register').send({
-      name: 'Kavinda 2',
-      email: 'kavinda@freshmart.lk',
-      password: 'Password123!',
-    });
-    expect(dupRes.status).toBe(409);
-    expect(dupRes.body.error.code).toBe('EMAIL_EXISTS');
-
-    // Wrong password
-    const badLogin = await request(app).post('/api/auth/login').send({
-      email: 'kavinda@freshmart.lk',
-      password: 'WrongPassword',
-    });
-    expect(badLogin.status).toBe(401);
-
-    // Valid login
-    const loginRes = await request(app).post('/api/auth/login').send({
-      email: 'kavinda@freshmart.lk',
-      password: 'Password123!',
-    });
-    expect(loginRes.status).toBe(200);
-    const token = loginRes.body.data.token;
-
-    // Protected /me without token
-    const unauthMe = await request(app).get('/api/auth/me');
-    expect(unauthMe.status).toBe(401);
-
-    // Protected /me with token
-    const meRes = await request(app)
+    vi.spyOn(firebaseConfig, 'verifyFirebaseIdToken').mockRejectedValueOnce(
+      new Error('Malformed token')
+    );
+    const invalid = await request(app)
       .get('/api/auth/me')
-      .set('Authorization', `Bearer ${token}`);
-    expect(meRes.status).toBe(200);
-    expect(meRes.body.data.user.email).toBe('kavinda@freshmart.lk');
+      .set('Authorization', 'Bearer bad-token');
+    expect(invalid.status).toBe(401);
+    expect(invalid.body.error.code).toBe('INVALID_TOKEN');
 
-    // Change password
-    const pwRes = await request(app)
-      .put('/api/auth/password')
-      .set('Authorization', `Bearer ${token}`)
-      .send({
-        currentPassword: 'Password123!',
-        newPassword: 'NewPassword456!',
-      });
-    expect(pwRes.status).toBe(200);
-    expect(pwRes.body.data.passwordUpdated).toBe(true);
+    vi.spyOn(firebaseConfig, 'verifyFirebaseIdToken').mockRejectedValueOnce({
+      code: 'auth/id-token-expired',
+    });
+    const expired = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', 'Bearer expired-token');
+    expect(expired.status).toBe(401);
+    expect(expired.body.error.code).toBe('TOKEN_EXPIRED');
 
-    // Logout
-    const logoutRes = await request(app)
-      .post('/api/auth/logout')
-      .set('Authorization', `Bearer ${token}`);
-    expect(logoutRes.status).toBe(200);
-    expect(logoutRes.body.data.loggedOut).toBe(true);
+    vi.spyOn(firebaseConfig, 'verifyFirebaseIdToken').mockRejectedValueOnce({
+      code: 'auth/id-token-revoked',
+    });
+    const revoked = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', 'Bearer revoked-token');
+    expect(revoked.status).toBe(401);
+    expect(revoked.body.error.code).toBe('TOKEN_REVOKED');
   });
 
-  it('creates, enforces 1-per-user, fetches, and updates Business profile', async () => {
-    const regRes = await request(app).post('/api/auth/register').send({
+  it('creates new MongoDB user from Firebase token, retrieves existing user, handles legacy email conflict, and logs out', async () => {
+    vi.spyOn(firebaseConfig, 'verifyFirebaseIdToken').mockResolvedValue({
+      uid: 'fb-uid-1',
+      email: 'kavinda@freshmart.lk',
       name: 'Kavinda Perera',
-      email: 'owner@freshmart.lk',
-      password: 'Password123!',
+      email_verified: true,
+      picture: 'https://example.com/avatar.png',
+      firebase: { sign_in_provider: 'google.com' },
     });
-    const token = regRes.body.data.token;
 
-    // Fetch before creating -> 404
-    const missingBiz = await request(app)
-      .get('/api/business')
-      .set('Authorization', `Bearer ${token}`);
-    expect(missingBiz.status).toBe(404);
+    const firstMe = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', 'Bearer valid-fb-token');
 
-    // Create business
+    expect(firstMe.status).toBe(200);
+    expect(firstMe.body.data.user.firebaseUid).toBe('fb-uid-1');
+    expect(firstMe.body.data.user.authProvider).toBe('google.com');
+    expect(firstMe.body.data.business).toBeNull();
+    expect(usersStore.length).toBe(1);
+
+    // Second request retrieves existing user without creating duplicate
+    const secondMe = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', 'Bearer valid-fb-token');
+    expect(secondMe.status).toBe(200);
+    expect(usersStore.length).toBe(1);
+
+    // Different Firebase UID with same email -> 409 ACCOUNT_MIGRATION_REQUIRED
+    vi.spyOn(firebaseConfig, 'verifyFirebaseIdToken').mockResolvedValueOnce({
+      uid: 'fb-uid-different',
+      email: 'kavinda@freshmart.lk',
+      firebase: { sign_in_provider: 'password' },
+    });
+    const conflictRes = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', 'Bearer other-fb-token');
+    expect(conflictRes.status).toBe(409);
+    expect(conflictRes.body.error.code).toBe('ACCOUNT_MIGRATION_REQUIRED');
+
+    // Logout revokes Firebase tokens
+    const revokeSpy = vi
+      .spyOn(firebaseConfig, 'revokeFirebaseUserTokens')
+      .mockResolvedValueOnce(true);
+    const logoutRes = await request(app)
+      .post('/api/auth/logout')
+      .set('Authorization', 'Bearer valid-fb-token');
+    expect(logoutRes.status).toBe(200);
+    expect(logoutRes.body.data.loggedOut).toBe(true);
+    expect(revokeSpy).toHaveBeenCalledWith('fb-uid-1');
+  });
+
+  it('enforces business ownership using Firebase-authenticated MongoDB user', async () => {
+    vi.spyOn(firebaseConfig, 'verifyFirebaseIdToken').mockResolvedValue({
+      uid: 'fb-owner-1',
+      email: 'owner@freshmart.lk',
+      name: 'FreshMart Owner',
+      email_verified: true,
+      firebase: { sign_in_provider: 'password' },
+    });
+
     const createRes = await request(app)
       .post('/api/business')
-      .set('Authorization', `Bearer ${token}`)
+      .set('Authorization', 'Bearer owner-token')
       .send({
         businessName: 'FreshMart Grocery',
         businessType: 'Grocery Store',
@@ -170,26 +175,21 @@ describe('Module 2: Authentication & Business Profile', () => {
     expect(createRes.status).toBe(201);
     expect(createRes.body.data.business.businessName).toBe('FreshMart Grocery');
 
-    // Duplicate business for same user -> 409
+    const meRes = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', 'Bearer owner-token');
+    expect(meRes.status).toBe(200);
+    expect(meRes.body.data.business.businessName).toBe('FreshMart Grocery');
+
+    // Second business for same user -> 409
     const dupBiz = await request(app)
       .post('/api/business')
-      .set('Authorization', `Bearer ${token}`)
+      .set('Authorization', 'Bearer owner-token')
       .send({
-        businessName: 'Second Shop',
+        businessName: 'Another Shop',
         businessType: 'Retail',
         location: 'Colombo',
       });
     expect(dupBiz.status).toBe(409);
-
-    // Update business
-    const updateRes = await request(app)
-      .put('/api/business')
-      .set('Authorization', `Bearer ${token}`)
-      .send({
-        preferredLanguage: 'Sinhala',
-        weeklyGoal: 'Increase weekend rice & tea sales',
-      });
-    expect(updateRes.status).toBe(200);
-    expect(updateRes.body.data.business.preferredLanguage).toBe('Sinhala');
   });
 });

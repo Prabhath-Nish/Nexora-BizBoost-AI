@@ -2,12 +2,19 @@ import mongoose from 'mongoose';
 
 const userSchema = new mongoose.Schema(
   {
+    firebaseUid: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+      index: true,
+    },
     name: {
       type: String,
       required: true,
       trim: true,
-      minlength: 2,
-      maxlength: 100,
+      minlength: 1,
+      maxlength: 120,
     },
     email: {
       type: String,
@@ -16,17 +23,34 @@ const userSchema = new mongoose.Schema(
       lowercase: true,
       trim: true,
     },
-    passwordHash: {
+    profileImage: {
       type: String,
-      required: true,
-      select: false,
+      trim: true,
+      default: '',
+    },
+    emailVerified: {
+      type: Boolean,
+      default: false,
+    },
+    authProvider: {
+      type: String,
+      enum: ['password', 'google.com', 'unknown'],
+      default: 'password',
+    },
+    role: {
+      type: String,
+      enum: ['OWNER', 'STAFF'],
+      default: 'OWNER',
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
     },
   },
   {
     timestamps: true,
     toJSON: {
       transform(_doc, ret) {
-        delete ret.passwordHash;
         delete ret.__v;
         return ret;
       },

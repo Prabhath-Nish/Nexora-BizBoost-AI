@@ -1,69 +1,95 @@
-import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
 import { User } from '../models/User.js';
-import { env } from '../config/env.js';
+import { Business } from '../models/Business.js';
+import { revokeFirebaseUserTokens } from '../config/firebase.js';
 import { AppError } from '../utils/AppError.js';
 
-const SALT_ROUNDS = 12;
-
-function signAccessToken(userId) {
-  return jwt.sign({ sub: String(userId) }, env.JWT_SECRET, {
-    expiresIn: env.JWT_EXPIRES_IN,
-  });
+function mapAuthProvider(signInProvider) {
+  if (signInProvider === 'password') return 'password';
+  if (signInProvider === 'google.com') return 'google.com';
+  return 'unknown';
 }
 
-export async function registerUser({ name, email, password }) {
-  const existing = await User.findOne({ email: email.toLowerCase() });
-  if (existing) {
-    throw new AppError('An account with this email already exists', 409, 'EMAIL_EXISTS');
+export async function findOrCreateFirebaseUser(decodedToken) {
+  const firebaseUid = decodedToken.uid;
+  const email = (decodedToken.email || '').toLowerCase().trim();
+
+  if (!firebaseUid || !email) {
+    throw new AppError(
+      'Firebase token is missing required uid or email',
+      401,
+      'INVALID_TOKEN'
+    );
   }
 
-  const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
-  const user = await User.create({
-    name,
-    email: email.toLowerCase(),
-    passwordHash,
-  });
+  let user = await User.findOne({ firebaseUid });
 
-  const token = signAccessToken(user._id);
-  return { user: user.toJSON(), token };
+  if (user) {
+    if (!user.isActive) {
+      throw new AppError('This account has been disabled', 403, 'ACCOUNT_DISABLED');
+    }
+
+    const nextVerified = Boolean(decodedToken.email_verified);
+    const nextPhoto = decodedToken.picture || user.profileImage || '';
+    const nextName = decodedToken.name || user.name;
+
+    if (
+      user.emailVerified !== nextVerified ||
+      user.profileImage !== nextPhoto ||
+      user.name !== nextName
+    ) {
+      user.emailVerified = nextVerified;
+      user.profileImage = nextPhoto;
+      user.name = nextName;
+      await user.save();
+    }
+    return user;
+  }
+
+  // Do not silently merge an existing legacy/different account by email alone
+  const existingEmailUser = await User.findOne({ email });
+  if (existingEmailUser) {
+    throw new AppError(
+      'An account with this email already exists and requires verified migration.',
+      409,
+      'ACCOUNT_MIGRATION_REQUIRED'
+    );
+  }
+
+  const provider = mapAuthProvider(decodedToken.firebase?.sign_in_provider);
+  const displayName =
+    decodedToken.name || email.split('@')[0] || 'Business Owner';
+
+  try {
+    user = await User.create({
+      firebaseUid,
+      name: displayName,
+      email,
+      profileImage: decodedToken.picture || '',
+      emailVerified: Boolean(decodedToken.email_verified),
+      authProvider: provider,
+      role: 'OWNER',
+      isActive: true,
+    });
+    return user;
+  } catch (err) {
+    // Handle concurrent first-login creation race safely
+    if (err?.code === 11000) {
+      const winner = await User.findOne({ firebaseUid });
+      if (winner) return winner;
+    }
+    throw err;
+  }
 }
 
-export async function loginUser({ email, password }) {
-  const user = await User.findOne({ email: email.toLowerCase() }).select('+passwordHash');
-  if (!user) {
-    throw new AppError('Invalid email or password', 401, 'INVALID_CREDENTIALS');
-  }
-
-  const isMatch = await bcrypt.compare(password, user.passwordHash);
-  if (!isMatch) {
-    throw new AppError('Invalid email or password', 401, 'INVALID_CREDENTIALS');
-  }
-
-  const token = signAccessToken(user._id);
-  return { user: user.toJSON(), token };
+export async function getMeWithBusiness(user) {
+  const business = await Business.findOne({ ownerId: user._id });
+  return {
+    user: user.toJSON ? user.toJSON() : user,
+    business: business ? (business.toJSON ? business.toJSON() : business) : null,
+  };
 }
 
-export async function getCurrentUser(userId) {
-  const user = await User.findById(userId);
-  if (!user) {
-    throw new AppError('User not found', 404, 'USER_NOT_FOUND');
-  }
-  return user.toJSON();
-}
-
-export async function changeUserPassword(userId, { currentPassword, newPassword }) {
-  const user = await User.findById(userId).select('+passwordHash');
-  if (!user) {
-    throw new AppError('User not found', 404, 'USER_NOT_FOUND');
-  }
-
-  const isMatch = await bcrypt.compare(currentPassword, user.passwordHash);
-  if (!isMatch) {
-    throw new AppError('Current password is incorrect', 401, 'INVALID_CREDENTIALS');
-  }
-
-  user.passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
-  await user.save();
-  return { passwordUpdated: true };
+export async function logoutFirebaseSession(firebaseUid) {
+  await revokeFirebaseUserTokens(firebaseUid);
+  return { loggedOut: true };
 }

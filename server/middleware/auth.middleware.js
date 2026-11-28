@@ -1,6 +1,5 @@
-import jwt from 'jsonwebtoken';
-import { env } from '../config/env.js';
-import { User } from '../models/User.js';
+import { verifyFirebaseIdToken } from '../config/firebase.js';
+import { findOrCreateFirebaseUser } from '../services/auth.service.js';
 import { AppError } from '../utils/AppError.js';
 
 export async function requireAuth(req, _res, next) {
@@ -14,17 +13,23 @@ export async function requireAuth(req, _res, next) {
 
     let decoded;
     try {
-      decoded = jwt.verify(token, env.JWT_SECRET);
-    } catch {
-      return next(new AppError('Invalid or expired authentication token', 401, 'INVALID_TOKEN'));
+      decoded = await verifyFirebaseIdToken(token);
+    } catch (err) {
+      if (err?.code === 'auth/id-token-expired') {
+        return next(new AppError('Authentication token has expired', 401, 'TOKEN_EXPIRED'));
+      }
+      if (err?.code === 'auth/id-token-revoked') {
+        return next(new AppError('Authentication token has been revoked', 401, 'TOKEN_REVOKED'));
+      }
+      if (err?.code === 'FIREBASE_NOT_CONFIGURED') {
+        return next(err);
+      }
+      return next(new AppError('Invalid authentication token', 401, 'INVALID_TOKEN'));
     }
 
-    const user = await User.findById(decoded.sub);
-    if (!user) {
-      return next(new AppError('Authenticated user no longer exists', 401, 'UNAUTHORIZED'));
-    }
-
+    const user = await findOrCreateFirebaseUser(decoded);
     req.user = user;
+    req.firebaseClaims = decoded;
     return next();
   } catch (err) {
     return next(err);

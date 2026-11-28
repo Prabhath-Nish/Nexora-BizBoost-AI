@@ -1,9 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import request from 'supertest';
 import mongoose from 'mongoose';
-import jwt from 'jsonwebtoken';
 import { createApp } from '../app.js';
-import { env } from '../config/env.js';
+import * as firebaseConfig from '../config/firebase.js';
 import { User } from '../models/User.js';
 import { Business } from '../models/Business.js';
 import { Product } from '../models/Product.js';
@@ -14,7 +13,7 @@ describe('Module 3: Inventory Management', () => {
   const app = createApp();
   const userId = new mongoose.Types.ObjectId();
   const businessId = new mongoose.Types.ObjectId();
-  const token = jwt.sign({ sub: String(userId) }, env.JWT_SECRET, { expiresIn: '1h' });
+  const token = 'firebase-token-owner';
 
   let productsStore = [];
   let movementsStore = [];
@@ -26,7 +25,12 @@ describe('Module 3: Inventory Management', () => {
     notificationsStore = [];
     vi.restoreAllMocks();
 
-    vi.spyOn(User, 'findById').mockResolvedValue({ _id: userId, name: 'Owner', email: 'o@fm.lk' });
+    vi.spyOn(firebaseConfig, 'verifyFirebaseIdToken').mockResolvedValue({
+      uid: 'fb-inv-owner',
+      email: 'o@fm.lk',
+      name: 'Owner',
+    });
+    vi.spyOn(User, 'findOne').mockResolvedValue({ _id: userId, firebaseUid: 'fb-inv-owner', name: 'Owner', email: 'o@fm.lk', isActive: true, save: async () => {} });
     vi.spyOn(Business, 'findOne').mockResolvedValue({ _id: businessId, ownerId: userId });
 
     vi.spyOn(mongoose, 'startSession').mockResolvedValue({
