@@ -118,6 +118,8 @@ describe('Application Routing Verification', () => {
       isAdmin: true,
     });
     expect(screen.getByText(/system & tenant operations console/i)).toBeInTheDocument();
+    expect(screen.queryByText(/ai business advisor/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/select business/i)).not.toBeInTheDocument();
     cleanup();
 
     renderRoute('/non-existent-route');

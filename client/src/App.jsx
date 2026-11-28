@@ -50,6 +50,9 @@ import { DEMO_ACCOUNTS, getDemoDataset, getDemoAccountMeta } from './data/demoAc
 
 const PAGE_TO_PATH = {
   admin: '/admin',
+  'admin-users': '/admin?tab=users',
+  'admin-businesses': '/admin?tab=businesses',
+  'admin-audit': '/admin?tab=audit',
   dashboard: '/dashboard',
   'marketing-plans': '/marketing',
   'marketing-generator': '/marketing/content',
@@ -118,7 +121,13 @@ export default function App() {
   const [recommendations, setRecommendations] = useState(INITIAL_AI_RECOMMENDATIONS);
   const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
 
-  const activePage = PATH_TO_PAGE[location.pathname] || 'dashboard';
+  const adminTab = new URLSearchParams(location.search).get('tab') || 'overview';
+  const activePage =
+    location.pathname === '/admin'
+      ? adminTab === 'users' || adminTab === 'businesses' || adminTab === 'audit'
+        ? `admin-${adminTab}`
+        : 'admin'
+      : PATH_TO_PAGE[location.pathname] || 'dashboard';
   const navigateToPage = (pageId) => {
     const path = PAGE_TO_PATH[pageId] || '/dashboard';
     navigate(path);
@@ -502,15 +511,6 @@ export default function App() {
             }}
             badges={{ lowStockCount, unreadNotifications }}
             isAdmin={isAdmin}
-            isDemoMode={isDemoMode}
-            demoAccountId={demoAccountId}
-            demoAccounts={DEMO_ACCOUNTS}
-            onSelectDemoAccount={(accountId) => {
-              switchDemoAccount(accountId);
-              const meta = getDemoAccountMeta(accountId);
-              navigate(accountId === 'demo-admin' ? '/admin' : '/dashboard');
-              showToast(`Switched to ${meta.businessName}`);
-            }}
           />
 
           <div
@@ -531,6 +531,12 @@ export default function App() {
                 setActiveBusinessId(id);
                 showToast('Switched business');
               }}
+              isAdmin={isAdmin}
+              userName={
+                isDemoMode
+                  ? getDemoAccountMeta(demoAccountId).userName
+                  : mongoUser?.name || ''
+              }
             />
 
             <main className="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto">
@@ -609,12 +615,10 @@ export default function App() {
               isDemoMode={isDemoMode}
               isAuthenticated={isAuthenticated}
               currentUserId={mongoUser?._id || null}
-              onSelectDemoAccount={(accountId) => {
-                switchDemoAccount(accountId);
-                const meta = getDemoAccountMeta(accountId);
-                navigate(accountId === 'demo-admin' ? '/admin' : '/dashboard');
-                showToast(`Switched to ${meta.businessName}`);
-              }}
+              initialTab={adminTab}
+              onTabChange={(nextTab) =>
+                navigate(nextTab === 'overview' ? '/admin' : `/admin?tab=${nextTab}`)
+              }
               onShowToast={showToast}
             />
           ) : (

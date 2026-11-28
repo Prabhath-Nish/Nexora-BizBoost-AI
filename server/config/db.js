@@ -4,13 +4,13 @@ import { env } from './env.js';
 
 export async function connectDB(uri = env.MONGODB_URI) {
   // Windows/local DNS resolvers often refuse SRV queries for mongodb+srv://;
-  // fall back to public resolvers so Atlas SRV lookups succeed reliably.
-  if (uri.startsWith('mongodb+srv://')) {
+  // fall back to public resolvers on Windows so Atlas SRV lookups succeed reliably.
+  if (process.platform === 'win32' && uri.startsWith('mongodb+srv://')) {
     dns.setServers(['8.8.8.8', '1.1.1.1']);
   }
 
   mongoose.set('strictQuery', true);
-  await mongoose.connect(uri);
+  await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 });
   return mongoose.connection;
 }
 
