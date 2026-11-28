@@ -117,7 +117,7 @@ describe('Application Routing Verification', () => {
       demoAccountId: 'demo-admin',
       isAdmin: true,
     });
-    expect(screen.getByText(/system & tenant operations console/i)).toBeInTheDocument();
+    expect(screen.getByText(/platform administration/i)).toBeInTheDocument();
     expect(screen.queryByText(/ai business advisor/i)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/select business/i)).not.toBeInTheDocument();
     cleanup();
@@ -126,3 +126,4 @@ describe('Application Routing Verification', () => {
     expect(screen.getByText(/page not found/i)).toBeInTheDocument();
   });
 });
+
