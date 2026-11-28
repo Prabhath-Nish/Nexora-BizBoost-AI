@@ -9,12 +9,19 @@ import {
   INITIAL_TRANSACTIONS,
   MONTHLY_FINANCE_SERIES,
   WEEKLY_MARKETING_PLANS,
+  INITIAL_PROMOTIONS,
+  INITIAL_REVIEWS,
   INITIAL_AI_RECOMMENDATIONS,
   INITIAL_NOTIFICATIONS,
 } from './data/mockData';
 import { LandingPage } from './pages/LandingPage';
 import { DashboardPage } from './pages/DashboardPage';
-import { MarketingWeeklyPlanPage, ContentGeneratorPage } from './pages/MarketingPage';
+import {
+  MarketingWeeklyPlanPage,
+  ContentGeneratorPage,
+  PromotionsPage,
+  ReviewRepliesPage,
+} from './pages/MarketingPage';
 import {
   InventoryProductsPage,
   ProductFormPage,
@@ -26,7 +33,7 @@ import { AdvisorPage } from './pages/AdvisorPage';
 import { NotificationsPage, SettingsPage } from './pages/NotificationsAndSettingsPage';
 
 export default function App() {
-  const [viewMode, setViewMode] = useState('landing'); // 'landing' | 'app'
+  const [viewMode, setViewMode] = useState('app');
   const [activePage, setActivePage] = useState('dashboard');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -41,9 +48,12 @@ export default function App() {
   const [products, setProducts] = useState(INITIAL_PRODUCTS);
   const [editingProduct, setEditingProduct] = useState(null);
   const [movements, setMovements] = useState(INITIAL_STOCK_MOVEMENTS);
+  const [resolvedAlertsCount, setResolvedAlertsCount] = useState(1);
   const [transactions, setTransactions] = useState(INITIAL_TRANSACTIONS);
   const [language, setLanguage] = useState('English');
   const [plansByLang, setPlansByLang] = useState(WEEKLY_MARKETING_PLANS);
+  const [promotions, setPromotions] = useState(INITIAL_PROMOTIONS);
+  const [reviews, setReviews] = useState(INITIAL_REVIEWS);
   const [recommendations, setRecommendations] = useState(INITIAL_AI_RECOMMENDATIONS);
   const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
 
@@ -76,7 +86,8 @@ export default function App() {
           previousStock: p.currentStock,
           updatedStock: nextStock,
           reason,
-          timestamp: '2026-11-28 10:45',
+          recordedBy: 'Owner',
+          timestamp: '2026-11-28 11:05',
         };
         setMovements((m) => [mov, ...m]);
         return { ...p, currentStock: nextStock };
@@ -90,12 +101,12 @@ export default function App() {
       setProducts((prev) =>
         prev.map((p) => (p.id === editingProduct.id ? { ...p, ...data } : p))
       );
-      showToast(`Updated ${data.name}`);
+      showToast('Your changes have been saved successfully.');
     } else {
       const newProd = {
         ...data,
         id: `prod-${Date.now()}`,
-        aiReorderNote: 'Newly added item. Monitor first 7 days of sales.',
+        aiReorderNote: 'Newly added product.',
       };
       setProducts((prev) => [newProd, ...prev]);
       showToast(`Added ${data.name}`);
@@ -160,16 +171,59 @@ export default function App() {
             onToggleTask={handleToggleMarketingTask}
             onUpdateTaskContent={handleUpdateTaskContent}
             onRegenerateTask={() => showToast('Regenerated task draft')}
-            onRegeneratePlan={() => showToast(`Generated fresh ${language} plan`)}
+            onRegeneratePlan={() => showToast(`Generated weekly ${language} plan`)}
             onCopy={handleCopy}
           />
         );
       case 'marketing-generator':
-        return <ContentGeneratorPage mode="generator" onCopy={handleCopy} />;
+        return (
+          <ContentGeneratorPage
+            onCopy={handleCopy}
+            onSaveContent={() => showToast('Content saved to drafts')}
+          />
+        );
       case 'marketing-promotions':
-        return <ContentGeneratorPage mode="promotions" onCopy={handleCopy} />;
+        return (
+          <PromotionsPage
+            promotions={promotions}
+            onSavePromotion={(promo) => {
+              if (promo.id) {
+                setPromotions((prev) => prev.map((p) => (p.id === promo.id ? promo : p)));
+              } else {
+                setPromotions((prev) => [{ ...promo, id: `promo-${Date.now()}` }, ...prev]);
+              }
+              showToast('Promotion saved');
+            }}
+            onDeletePromotion={(id) => {
+              setPromotions((prev) => prev.filter((p) => p.id !== id));
+              showToast('Promotion removed');
+            }}
+            onApprovePromotion={(id) => {
+              setPromotions((prev) =>
+                prev.map((p) => (p.id === id ? { ...p, source: 'Owner Approved' } : p))
+              );
+              showToast('Promotion approved');
+            }}
+          />
+        );
       case 'marketing-reviews':
-        return <ContentGeneratorPage mode="reviews" onCopy={handleCopy} />;
+        return (
+          <ReviewRepliesPage
+            reviews={reviews}
+            onUpdateReply={(id, reply) =>
+              setReviews((prev) =>
+                prev.map((r) => (r.id === id ? { ...r, suggestedReply: reply } : r))
+              )
+            }
+            onMarkReplied={(id) => {
+              setReviews((prev) =>
+                prev.map((r) => (r.id === id ? { ...r, status: 'Replied' } : r))
+              );
+              showToast('Marked as replied');
+            }}
+            onCopy={handleCopy}
+          />
+        );
       case 'inventory-products':
         return (
           <InventoryProductsPage
@@ -193,6 +247,7 @@ export default function App() {
         return (
           <ProductFormPage
             initialProduct={editingProduct}
+            existingSkus={products.map((p) => p.sku.toUpperCase())}
             onSave={handleSaveProduct}
             onCancel={() => {
               setEditingProduct(null);
@@ -204,8 +259,14 @@ export default function App() {
         return (
           <StockAlertsPage
             products={products}
+            resolvedCount={resolvedAlertsCount}
+            onViewProduct={(p) => {
+              setEditingProduct(p);
+              setActivePage('inventory-add');
+            }}
             onResolveRestock={(id, qty) => {
               handleStockMove(id, 'IN', qty, 'Restocked from Stock Alerts');
+              setResolvedAlertsCount((c) => c + 1);
               showToast('Alert resolved');
             }}
           />
@@ -229,6 +290,14 @@ export default function App() {
               setTransactions((prev) => [{ ...tx, id: `tx-${Date.now()}` }, ...prev]);
               showToast('Income saved');
             }}
+            onUpdateTransaction={(tx) => {
+              setTransactions((prev) => prev.map((t) => (t.id === tx.id ? tx : t)));
+              showToast('Transaction updated');
+            }}
+            onDeleteTransaction={(id) => {
+              setTransactions((prev) => prev.filter((t) => t.id !== id));
+              showToast('Transaction deleted');
+            }}
           />
         );
       case 'finance-expenses':
@@ -240,6 +309,14 @@ export default function App() {
               setTransactions((prev) => [{ ...tx, id: `tx-${Date.now()}` }, ...prev]);
               showToast('Expense saved');
             }}
+            onUpdateTransaction={(tx) => {
+              setTransactions((prev) => prev.map((t) => (t.id === tx.id ? tx : t)));
+              showToast('Transaction updated');
+            }}
+            onDeleteTransaction={(id) => {
+              setTransactions((prev) => prev.filter((t) => t.id !== id));
+              showToast('Transaction deleted');
+            }}
           />
         );
       case 'finance-transactions':
@@ -250,6 +327,14 @@ export default function App() {
             onAddTransaction={(tx) => {
               setTransactions((prev) => [{ ...tx, id: `tx-${Date.now()}` }, ...prev]);
               showToast('Entry saved');
+            }}
+            onUpdateTransaction={(tx) => {
+              setTransactions((prev) => prev.map((t) => (t.id === tx.id ? tx : t)));
+              showToast('Transaction updated');
+            }}
+            onDeleteTransaction={(id) => {
+              setTransactions((prev) => prev.filter((t) => t.id !== id));
+              showToast('Transaction deleted');
             }}
           />
         );
@@ -300,7 +385,7 @@ export default function App() {
               setBusinesses((prev) =>
                 prev.map((b) => (b.id === updated.id ? updated : b))
               );
-              showToast('Settings saved');
+              showToast('Your changes have been saved successfully.');
             }}
           />
         );
