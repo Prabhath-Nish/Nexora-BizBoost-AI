@@ -52,7 +52,6 @@ const PAGE_TO_PATH = {
   admin: '/admin',
   'admin-users': '/admin?tab=users',
   'admin-businesses': '/admin?tab=businesses',
-  'admin-audit': '/admin?tab=audit',
   dashboard: '/dashboard',
   'marketing-plans': '/marketing',
   'marketing-generator': '/marketing/content',
@@ -124,7 +123,7 @@ export default function App() {
   const adminTab = new URLSearchParams(location.search).get('tab') || 'overview';
   const activePage =
     location.pathname === '/admin'
-      ? adminTab === 'users' || adminTab === 'businesses' || adminTab === 'audit'
+      ? adminTab === 'users' || adminTab === 'businesses'
         ? `admin-${adminTab}`
         : 'admin'
       : PATH_TO_PAGE[location.pathname] || 'dashboard';

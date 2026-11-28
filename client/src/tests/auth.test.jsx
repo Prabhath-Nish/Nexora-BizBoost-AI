@@ -208,21 +208,19 @@ describe('Frontend Firebase Authentication', () => {
     expect(fetchSpy.mock.calls[1][1].headers.Authorization).toBe('Bearer fresh-token');
   });
 
-  it('renders AdminDashboardPage monitoring overview, users, businesses, and activity feed in demo mode', () => {
-    const onSelectDemoAccount = vi.fn();
+  it('renders AdminDashboardPage with overview, users, and businesses tabs in demo mode', () => {
     const onShowToast = vi.fn();
 
     render(
       <AdminDashboardPage
         isDemoMode
         isAuthenticated={false}
-        onSelectDemoAccount={onSelectDemoAccount}
         onShowToast={onShowToast}
       />
     );
 
-    expect(screen.getByText(/system & tenant operations console/i)).toBeInTheDocument();
-    expect(screen.getByText('Registered Users')).toBeInTheDocument();
+    expect(screen.getByText(/platform administration/i)).toBeInTheDocument();
+    expect(screen.getByText('Total Users')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /^users$/i }));
     expect(screen.getByText('owner@freshmart.lk')).toBeInTheDocument();
@@ -231,8 +229,5 @@ describe('Frontend Firebase Authentication', () => {
     fireEvent.click(screen.getByRole('button', { name: /^businesses$/i }));
     expect(screen.getByText('FreshMart Grocery')).toBeInTheDocument();
     expect(screen.getByText('Serendib Style Boutique')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /^activity feed$/i }));
-    expect(screen.getByText(/recent stock movements/i)).toBeInTheDocument();
   });
 });
