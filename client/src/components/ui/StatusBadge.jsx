@@ -4,6 +4,8 @@ const BADGE_STYLES = {
   'In Stock': 'bg-emerald-50 text-[#16A34A] border-emerald-200',
   Paid: 'bg-emerald-50 text-[#16A34A] border-emerald-200',
   Completed: 'bg-emerald-50 text-[#16A34A] border-emerald-200',
+  Replied: 'bg-emerald-50 text-[#16A34A] border-emerald-200',
+  Active: 'bg-emerald-50 text-[#16A34A] border-emerald-200',
   Low: 'bg-slate-100 text-[#64748B] border-[#E2E8F0]',
   IN: 'bg-emerald-50 text-[#16A34A] border-emerald-200',
 
@@ -21,6 +23,7 @@ const BADGE_STYLES = {
   OUT: 'bg-red-50 text-[#DC2626] border-red-200',
 
   Info: 'bg-blue-50 text-[#2563EB] border-blue-200',
+  Scheduled: 'bg-blue-50 text-[#2563EB] border-blue-200',
   AI: 'bg-blue-50 text-[#2563EB] border-blue-200',
 };
 

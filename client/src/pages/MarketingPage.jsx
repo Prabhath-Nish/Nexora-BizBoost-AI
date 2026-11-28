@@ -8,19 +8,36 @@ import {
   Clock,
   Globe,
   Send,
+  Tag,
   Plus,
   Edit2,
   Trash2,
   Star,
+  MessageSquareReply,
+  CheckCheck,
   Info,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { Modal } from '../components/ui/Modal';
 import { FormField, inputClass } from '../components/ui/FormField';
-import { EmptyState } from '../components/ui/StateViews';
+import { Modal } from '../components/ui/Modal';
 import { formatLKRCompact } from '../utils/format';
 
+// ─── PAGE HEADER COMPONENT (reused across pages) ─────────────
+function PageHeader({ title, description, actions }) {
+  return (
+    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
+      <div>
+        <h1 className="text-2xl font-bold text-[#0F172A] tracking-tight">{title}</h1>
+        {description && <p className="text-sm text-[#64748B] mt-1 max-w-xl">{description}</p>}
+      </div>
+      {actions && <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>}
+    </div>
+  );
+}
+
+// ─── WEEKLY MARKETING PLAN PAGE ───────────────────────────────
 export function MarketingWeeklyPlanPage({
   language,
   onChangeLanguage,
@@ -33,6 +50,7 @@ export function MarketingWeeklyPlanPage({
 }) {
   const [editingId, setEditingId] = useState(null);
   const completedCount = tasks.filter((t) => t.completed).length;
+  const progressPct = Math.round((completedCount / tasks.length) * 100);
 
   if (!tasks || tasks.length === 0) {
     return (
@@ -47,39 +65,55 @@ export function MarketingWeeklyPlanPage({
 
   return (
     <div className="space-y-5">
-      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-lg font-semibold text-[#0F172A]">Weekly Marketing Plans</h2>
-          <p className="text-xs text-[#64748B] mt-0.5">
-            Create practical marketing activities to attract more customers • {completedCount} of{' '}
-            {tasks.length} done
-          </p>
+      {/* Header */}
+      <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-xl font-bold text-[#0F172A]">Weekly Marketing Plans</h1>
+            <p className="text-sm text-[#64748B] mt-0.5">
+              Create practical marketing activities to attract more customers and grow your business.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex items-center gap-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-2.5 h-10">
+              <Globe className="w-4 h-4 text-[#2563EB]" />
+              <label htmlFor="mkt-lang" className="sr-only">Language</label>
+              <select
+                id="mkt-lang"
+                value={language}
+                onChange={(e) => onChangeLanguage(e.target.value)}
+                className="text-sm font-medium bg-transparent text-[#0F172A] focus:outline-none"
+              >
+                <option value="English">English</option>
+                <option value="Sinhala">Sinhala</option>
+                <option value="Tamil">Tamil</option>
+              </select>
+            </div>
+            <Button variant="primary" size="md" onClick={onRegeneratePlan}>
+              <Sparkles className="w-4 h-4" />
+              New Plan
+            </Button>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-1.5 bg-[#F6F8FC] border border-[#E2E8F0] rounded-full px-3 h-10">
-            <Globe className="w-4 h-4 text-[#1D7AFC]" />
-            <label htmlFor="mkt-lang" className="sr-only">
-              Language
-            </label>
-            <select
-              id="mkt-lang"
-              value={language}
-              onChange={(e) => onChangeLanguage(e.target.value)}
-              className="text-sm font-medium bg-transparent text-[#0F172A] focus:outline-none"
-            >
-              <option value="English">English</option>
-              <option value="Sinhala">Sinhala</option>
-              <option value="Tamil">Tamil</option>
-            </select>
+        {/* Progress Bar */}
+        <div className="mt-4">
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-xs font-medium text-[#64748B]">
+              {completedCount} of {tasks.length} tasks completed this week
+            </span>
+            <span className="text-xs font-semibold text-[#1D7AFC]">{progressPct}%</span>
           </div>
-          <Button variant="primary" size="md" onClick={onRegeneratePlan}>
-            <Sparkles className="w-4 h-4" />
-            Generate Weekly Plan
-          </Button>
+          <div className="h-2 bg-[#F1F5F9] rounded-full overflow-hidden">
+            <div
+              className="h-full bg-[#1D7AFC] rounded-full transition-all duration-300"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
         </div>
       </div>
 
+      {/* Task Cards */}
       <div className="space-y-4">
         {tasks.map((task) => {
           const isEditing = editingId === task.id;
@@ -108,6 +142,8 @@ export function MarketingWeeklyPlanPage({
                     <div className="flex flex-wrap items-center gap-2 text-xs text-[#64748B]">
                       <span className="font-semibold text-[#1D7AFC]">{task.day}</span>
                       <span>•</span>
+                      <span>{task.date}</span>
+                      <span>•</span>
                       <span>{task.platform}</span>
                       <span>•</span>
                       <span className="inline-flex items-center gap-1">
@@ -116,7 +152,11 @@ export function MarketingWeeklyPlanPage({
                       </span>
                     </div>
                     <h3 className="mt-1 text-base font-semibold text-[#0F172A]">{task.title}</h3>
-                    <p className="text-xs text-[#64748B] mt-0.5">{task.objective}</p>
+                    {task.objective && (
+                      <p className="text-xs text-[#64748B] mt-0.5">
+                        <span className="font-medium">Goal:</span> {task.objective}
+                      </p>
+                    )}
                   </div>
                 </div>
                 <StatusBadge label={task.completed ? 'Completed' : 'Pending'} />
@@ -125,7 +165,7 @@ export function MarketingWeeklyPlanPage({
               <div className="mt-3 bg-[#F6F8FC] border border-[#E2E8F0] rounded-xl p-3.5">
                 {isEditing ? (
                   <textarea
-                    rows={3}
+                    rows={4}
                     value={task.content}
                     onChange={(e) => onUpdateTaskContent(task.id, e.target.value)}
                     className={inputClass}
@@ -135,12 +175,18 @@ export function MarketingWeeklyPlanPage({
                 )}
               </div>
 
+              {task.cta && !isEditing && (
+                <p className="mt-2 text-xs text-[#1D7AFC] font-medium">
+                  CTA: {task.cta}
+                </p>
+              )}
+
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => onCopy(task.content, 'Copied!')}
+                    onClick={() => onCopy(task.content, 'Post content copied!')}
                   >
                     <Copy className="w-3.5 h-3.5" />
                     Copy
@@ -162,7 +208,7 @@ export function MarketingWeeklyPlanPage({
                   size="sm"
                   onClick={() => onToggleTask(task.id)}
                 >
-                  {task.completed ? 'Completed' : 'Mark Complete'}
+                  {task.completed ? 'Mark Undone' : 'Mark Done'}
                 </Button>
               </div>
             </div>
@@ -173,164 +219,170 @@ export function MarketingWeeklyPlanPage({
   );
 }
 
-export function ContentGeneratorPage({ onCopy, onSaveContent }) {
-  const [form, setForm] = useState({
-    businessName: 'FreshMart Grocery',
-    businessType: 'Grocery Store',
-    product: 'Rice 5kg & Coconut Oil 1L',
-    description: 'Fresh weekly kitchen staples at fair LKR prices in Deraniyagala.',
-    audience: 'Local families in Deraniyagala',
-    objective: 'Increase sales',
-    platform: 'Facebook',
-    contentType: 'Promotional post',
-    language: 'English',
-    tone: 'Friendly & Trustworthy',
-  });
+// ─── CONTENT GENERATOR PAGE ───────────────────────────────────
+export function ContentGeneratorPage({ mode = 'generator', onCopy, business }) {
+  const [contentType, setContentType] = useState(
+    mode === 'promotions'
+      ? 'Special Offer'
+      : mode === 'reviews'
+      ? 'Customer Appreciation'
+      : 'Promotional Post'
+  );
+  const [platform, setPlatform] = useState(mode === 'reviews' ? 'Google Business' : 'Facebook');
+  const [productInfo, setProductInfo] = useState(
+    mode === 'reviews'
+      ? 'Fresh groceries and friendly service'
+      : 'Rice (Samba) 5kg and Coconut Oil 1L'
+  );
+  const [objective, setObjective] = useState('Increase Sales');
+  const [tone, setTone] = useState('Friendly & Warm');
+  const [language, setLanguage] = useState('English');
+
+  const businessName = business?.name || 'FreshMart Grocery';
+  const businessLocation = business?.location || 'Deraniyagala, Sri Lanka';
 
   const [generated, setGenerated] = useState({
     headline: 'Fresh Weekly Staples at FreshMart Grocery!',
     caption:
-      'Restock your kitchen with quality Rice 5kg (LKR 1,350) and Pure Coconut Oil 1L (LKR 890) at FreshMart Grocery, Deraniyagala. Fresh stock arrived today!',
-    hashtags: '#FreshMartGrocery #Deraniyagala #SriLankaGrocery #FreshEssentials',
-    cta: 'Visit us today or message us on WhatsApp to reserve your items!',
-    imageDescription:
-      'Clean bright photo of 5kg rice bags and 1L coconut oil bottles arranged neatly on a wooden shelf.',
+      'Fresh groceries every day at FreshMart, Deraniyagala! Today we have freshly stocked Rice (Samba) 5kg and Coconut Oil 1L at great prices. Visit us at 12 Main Street or call to order. Open 7 AM - 8 PM daily. [INSERT PRICE IN LKR]',
+    hashtags: '#FreshMart #Deraniyagala #GroceryStore #SriLanka #FreshFood',
+    cta: 'Visit us today or call to place your order!',
+    whatsappMessage:
+      'Hi! Fresh groceries available at FreshMart Deraniyagala. Rice (Samba) 5kg and Coconut Oil in stock today. Reply YES for our price list.',
   });
 
   const handleGenerate = (e) => {
     e.preventDefault();
     if (form.language === 'Sinhala') {
       setGenerated({
-        headline: `${form.businessName} වෙතින් විශේෂ දීමනාවක්!`,
-        caption: `${form.product} — ${form.description} (${form.platform})`,
-        hashtags: '#FreshMartGrocery #Deraniyagala #SriLanka',
-        cta: 'අදම පැමිණෙන්න නැතිනම් WhatsApp මගින් ඇණවුම් කරන්න!',
-        imageDescription: `Clean store display showing ${form.product}.`,
+        caption: `FreshMart Deraniyagala වෙතින් ${productInfo} දිනපතා ලබා ගන්න! 12 ප්‍රධාන වීදිය, Deraniyagala. උදෑසන 7 සිට රාත්‍රී 8 දක්වා. [INSERT PRICE IN LKR]`,
+        hashtags: '#FreshMart #Deraniyagala #SriLanka #GroceryStore',
+        cta: 'ඇණවුම් සඳහා 077-XXX-XXXX ඇමතීම!',
+        whatsappMessage: `ආයුබෝවන්! FreshMart Deraniyagala වෙතින් ${productInfo} ලබා ගන්න. මිල ලැයිස්තු YES ලෙස reply කරන්න.`,
       });
     } else if (form.language === 'Tamil') {
       setGenerated({
-        headline: `${form.businessName} சிறப்பு சலுகை!`,
-        caption: `${form.product} — ${form.description} (${form.platform})`,
-        hashtags: '#FreshMartGrocery #Deraniyagala #SriLanka',
-        cta: 'இன்றே வாருங்கள் அல்லது WhatsApp மூலம் முன்பதிவு செய்யுங்கள்!',
-        imageDescription: `Clean store display showing ${form.product}.`,
+        caption: `FreshMart Deraniyagala-இல் ${productInfo} தினமும் கிடைக்கும்! 12 Main Street. காலை 7 முதல் இரவு 8 வரை. [INSERT PRICE IN LKR]`,
+        hashtags: '#FreshMart #Deraniyagala #SriLanka #GroceryStore',
+        cta: '077-XXX-XXXX என்ற எண்ணில் அழைத்து ஆர்டர் செய்யுங்கள்!',
+        whatsappMessage: `வணக்கம்! FreshMart Deraniyagala-இல் ${productInfo} கிடைக்கும். விலை பட்டியலுக்கு YES என்று பதிலளிக்கவும்.`,
       });
     } else {
       setGenerated({
-        headline: `${form.product} — Now Available at ${form.businessName}`,
-        caption: `${form.description} Ideal for ${form.audience}. Stop by ${form.businessName} today to ${form.objective.toLowerCase()}.`,
-        hashtags: '#FreshMartGrocery #Deraniyagala #LocalShopping #SriLanka',
-        cta: 'Visit our store today or reply on WhatsApp!',
-        imageDescription: `Bright, clean product photo of ${form.product} ready for ${form.platform}.`,
+        caption:
+          mode === 'reviews'
+            ? `Thank you for visiting ${businessName}! We truly appreciate your support and kind words. Our goal is to provide fresh, quality groceries at fair prices every single day. Hope to see you again soon at ${businessLocation}! 🙏`
+            : `Fresh ${productInfo} now available at ${businessName}! Quality you can trust, prices that are fair. Visit us at ${businessLocation} or call to order. Open 7 AM - 8 PM daily. [INSERT PRICE IN LKR]`,
+        hashtags: '#FreshMart #Deraniyagala #GroceryStore #SriLanka #FreshFood #LocalBusiness',
+        cta:
+          mode === 'reviews'
+            ? 'We look forward to serving you again!'
+            : 'Stop by today or call to reserve your order!',
+        whatsappMessage: `Hi! ${productInfo} is available fresh at ${businessName}, ${businessLocation}. Great quality and fair prices. Reply for our current price list!`,
       });
     }
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      <form
-        onSubmit={handleGenerate}
-        className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-2xl p-5 shadow-xs space-y-3.5 h-fit"
-      >
-        <div>
-          <h2 className="text-base font-semibold text-[#0F172A]">AI Content Generator</h2>
-          <p className="text-xs text-[#64748B]">
-            Create engaging marketing content for your business in seconds.
-          </p>
-        </div>
+    <div className="space-y-5">
+      <PageHeader
+        title="AI Content Generator"
+        description="Create engaging marketing content for your business in seconds. Fill in the details and generate ready-to-post content for Facebook, WhatsApp, Instagram, and more."
+      />
 
-        <div className="grid grid-cols-2 gap-3">
-          <FormField id="cg-bname" label="Business Name">
-            <input
-              id="cg-bname"
-              type="text"
-              value={form.businessName}
-              onChange={(e) => setForm({ ...form, businessName: e.target.value })}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <form
+          onSubmit={handleGenerate}
+          className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-5 shadow-xs space-y-4 h-fit"
+        >
+          <h2 className="text-base font-semibold text-[#0F172A]">Create Content</h2>
+
+          <div className="p-3 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE]">
+            <p className="text-xs text-[#1D7AFC] font-medium">
+              <Info className="w-3.5 h-3.5 inline mr-1" />
+              Demo Mode — Content is generated from your business details as sample drafts for you to edit and use.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <FormField id="cg-type" label="Content Type">
+              <select
+                id="cg-type"
+                value={contentType}
+                onChange={(e) => setContentType(e.target.value)}
+                className={inputClass}
+              >
+                <option>Promotional Post</option>
+                <option>Product Announcement</option>
+                <option>Special Offer</option>
+                <option>Customer Appreciation</option>
+                <option>Educational Post</option>
+                <option>New Arrival</option>
+              </select>
+            </FormField>
+
+            <FormField id="cg-platform" label="Platform">
+              <select
+                id="cg-platform"
+                value={platform}
+                onChange={(e) => setPlatform(e.target.value)}
+                className={inputClass}
+              >
+                <option>Facebook</option>
+                <option>Instagram</option>
+                <option>WhatsApp</option>
+                <option>Google Business</option>
+              </select>
+            </FormField>
+          </div>
+
+          <FormField id="cg-product" label="Product / Service / Topic">
+            <textarea
+              id="cg-product"
+              rows={2}
+              value={productInfo}
+              onChange={(e) => setProductInfo(e.target.value)}
+              placeholder="e.g., Rice 5kg, Coconut Oil, fresh eggs"
               className={inputClass}
             />
           </FormField>
-          <FormField id="cg-btype" label="Business Type">
-            <input
-              id="cg-btype"
-              type="text"
-              value={form.businessType}
-              onChange={(e) => setForm({ ...form, businessType: e.target.value })}
-              className={inputClass}
-            />
-          </FormField>
-        </div>
 
-        <FormField id="cg-prod" label="Product or Service">
-          <input
-            id="cg-prod"
-            type="text"
-            value={form.product}
-            onChange={(e) => setForm({ ...form, product: e.target.value })}
-            className={inputClass}
-          />
-        </FormField>
+          <div className="grid grid-cols-2 gap-3">
+            <FormField id="cg-objective" label="Marketing Objective">
+              <select
+                id="cg-objective"
+                value={objective}
+                onChange={(e) => setObjective(e.target.value)}
+                className={inputClass}
+              >
+                <option>Increase Sales</option>
+                <option>Increase Awareness</option>
+                <option>Attract New Customers</option>
+                <option>Promote a Product</option>
+                <option>Improve Engagement</option>
+              </select>
+            </FormField>
 
-        <FormField id="cg-desc" label="Product Description">
-          <textarea
-            id="cg-desc"
-            rows={2}
-            value={form.description}
-            onChange={(e) => setForm({ ...form, description: e.target.value })}
-            className={inputClass}
-          />
-        </FormField>
+            <FormField id="cg-tone" label="Tone of Voice">
+              <select
+                id="cg-tone"
+                value={tone}
+                onChange={(e) => setTone(e.target.value)}
+                className={inputClass}
+              >
+                <option>Friendly & Warm</option>
+                <option>Professional</option>
+                <option>Exciting & Bold</option>
+                <option>Simple & Clear</option>
+              </select>
+            </FormField>
+          </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <FormField id="cg-type" label="Content Type">
+          <FormField id="cg-language" label="Language">
             <select
-              id="cg-type"
-              value={form.contentType}
-              onChange={(e) => setForm({ ...form, contentType: e.target.value })}
-              className={inputClass}
-            >
-              <option>Promotional post</option>
-              <option>Product announcement</option>
-              <option>Special offer</option>
-              <option>Customer appreciation</option>
-              <option>Educational post</option>
-              <option>New arrival announcement</option>
-            </select>
-          </FormField>
-          <FormField id="cg-platform" label="Platform">
-            <select
-              id="cg-platform"
-              value={form.platform}
-              onChange={(e) => setForm({ ...form, platform: e.target.value })}
-              className={inputClass}
-            >
-              <option>Facebook</option>
-              <option>Instagram</option>
-              <option>WhatsApp</option>
-              <option>Google Business Profile</option>
-            </select>
-          </FormField>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <FormField id="cg-obj" label="Marketing Objective">
-            <select
-              id="cg-obj"
-              value={form.objective}
-              onChange={(e) => setForm({ ...form, objective: e.target.value })}
-              className={inputClass}
-            >
-              <option>Increase awareness</option>
-              <option>Increase sales</option>
-              <option>Attract new customers</option>
-              <option>Promote a product</option>
-              <option>Improve customer engagement</option>
-            </select>
-          </FormField>
-          <FormField id="cg-lang" label="Language">
-            <select
-              id="cg-lang"
-              value={form.language}
-              onChange={(e) => setForm({ ...form, language: e.target.value })}
+              id="cg-language"
+              value={language}
+              onChange={(e) => setLanguage(e.target.value)}
               className={inputClass}
             >
               <option value="English">English</option>
@@ -338,409 +390,627 @@ export function ContentGeneratorPage({ onCopy, onSaveContent }) {
               <option value="Tamil">Tamil</option>
             </select>
           </FormField>
-        </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <FormField id="cg-aud" label="Target Audience">
-            <input
-              id="cg-aud"
-              type="text"
-              value={form.audience}
-              onChange={(e) => setForm({ ...form, audience: e.target.value })}
-              className={inputClass}
-            />
-          </FormField>
-          <FormField id="cg-tone" label="Tone of Voice">
-            <input
-              id="cg-tone"
-              type="text"
-              value={form.tone}
-              onChange={(e) => setForm({ ...form, tone: e.target.value })}
-              className={inputClass}
-            />
-          </FormField>
-        </div>
+          <Button type="submit" variant="primary" className="w-full">
+            <Send className="w-4 h-4" />
+            Generate Content
+          </Button>
+        </form>
 
-        <Button type="submit" variant="primary" className="w-full">
-          <Send className="w-4 h-4" />
-          Generate Content
-        </Button>
-      </form>
-
-      <div className="lg:col-span-7 space-y-4">
-        {[
-          { key: 'headline', label: 'Headline', rows: 1 },
-          { key: 'caption', label: 'Post Caption', rows: 3 },
-          { key: 'hashtags', label: 'Hashtags', rows: 1 },
-          { key: 'cta', label: 'Call to Action', rows: 1 },
-          { key: 'imageDescription', label: 'Suggested Image Description', rows: 2 },
-        ].map((block) => (
-          <div
-            key={block.key}
-            className="bg-white border border-[#E2E8F0] rounded-2xl p-4 shadow-xs space-y-2"
-          >
-            <div className="flex items-center justify-between">
-              <label htmlFor={`out-${block.key}`} className="text-sm font-semibold text-[#0F172A]">
-                {block.label}
-              </label>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => onCopy(generated[block.key], `${block.label} copied`)}
-              >
-                <Copy className="w-3.5 h-3.5" />
-                Copy
-              </Button>
+        <div className="lg:col-span-7 space-y-4">
+          {[
+            { key: 'caption', label: 'Post Caption / Reply', rows: 4 },
+            { key: 'hashtags', label: 'Hashtags', rows: 1 },
+            { key: 'cta', label: 'Call to Action', rows: 1 },
+            { key: 'whatsappMessage', label: 'WhatsApp Message', rows: 2 },
+          ].map((block) => (
+            <div
+              key={block.key}
+              className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-xs space-y-2"
+            >
+              <div className="flex items-center justify-between">
+                <label htmlFor={`out-${block.key}`} className="text-sm font-semibold text-[#0F172A]">
+                  {block.label}
+                </label>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onCopy(generated[block.key], `${block.label} copied!`)}
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  Copy
+                </Button>
+              </div>
+              <textarea
+                id={`out-${block.key}`}
+                rows={block.rows}
+                value={generated[block.key]}
+                onChange={(e) =>
+                  setGenerated((prev) => ({ ...prev, [block.key]: e.target.value }))
+                }
+                className={inputClass}
+              />
             </div>
-            <textarea
-              id={`out-${block.key}`}
-              rows={block.rows}
-              value={generated[block.key]}
-              onChange={(e) =>
-                setGenerated((prev) => ({ ...prev, [block.key]: e.target.value }))
-              }
-              className={inputClass}
-            />
-          </div>
-        ))}
+          ))}
 
-        <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={handleGenerate}>
-            <RefreshCw className="w-4 h-4" />
-            Regenerate
-          </Button>
-          <Button variant="primary" onClick={onSaveContent}>
-            Save Content
-          </Button>
+          <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-4">
+            <div className="flex items-start gap-2">
+              <Sparkles className="w-4 h-4 text-[#1D7AFC] shrink-0 mt-0.5" />
+              <div>
+                <p className="text-xs font-semibold text-[#0F172A]">Suggested Image Description</p>
+                <p className="text-xs text-[#64748B] mt-1">
+                  A bright, well-lit photo of {productInfo} displayed neatly on a shop shelf or counter with the FreshMart store in the background. Clear price tag visible.
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
-export function PromotionsPage({ promotions, onSavePromotion, onDeletePromotion, onApprovePromotion }) {
+// ─── PROMOTIONS PAGE ──────────────────────────────────────────
+const PROMO_STATUS_TABS = ['All', 'Active', 'Scheduled', 'Completed'];
+
+const EMPTY_PROMO = {
+  name: '',
+  product: '',
+  originalPrice: '',
+  discountPercent: '',
+  promotionalPrice: '',
+  startDate: '',
+  endDate: '',
+  description: '',
+  targetCustomers: 'All customers',
+  status: 'Scheduled',
+  source: 'owner',
+};
+
+export function PromotionsPage({ promotions, onSave, onDelete, onCopy }) {
   const [statusTab, setStatusTab] = useState('All');
   const [modalOpen, setModalOpen] = useState(false);
-  const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState({
-    name: '',
-    product: 'Rice 5kg',
-    originalPrice: '',
-    discountPercent: '10',
-    startDate: '2026-11-28',
-    endDate: '2026-12-05',
-    targetCustomers: 'All walk-in shoppers',
-    description: '',
-  });
+  const [editingPromo, setEditingPromo] = useState(null);
+  const [form, setForm] = useState(EMPTY_PROMO);
+  const [deleteConfirm, setDeleteConfirm] = useState(null);
 
-  const filtered = promotions.filter(
-    (p) => statusTab === 'All' || p.status === statusTab
-  );
+  const filtered =
+    statusTab === 'All' ? promotions : promotions.filter((p) => p.status === statusTab);
 
-  const openCreate = () => {
-    setEditing(null);
-    setForm({
-      name: '',
-      product: 'Rice 5kg',
-      originalPrice: '1350',
-      discountPercent: '10',
-      startDate: '2026-11-28',
-      endDate: '2026-12-05',
-      targetCustomers: 'Weekend shoppers',
-      description: '',
-    });
+  const handleOpenCreate = () => {
+    setEditingPromo(null);
+    setForm(EMPTY_PROMO);
     setModalOpen(true);
   };
 
-  const openEdit = (p) => {
-    setEditing(p);
-    setForm({
-      name: p.name,
-      product: p.product,
-      originalPrice: String(p.originalPrice),
-      discountPercent: String(p.discountPercent),
-      startDate: p.startDate,
-      endDate: p.endDate,
-      targetCustomers: p.targetCustomers,
-      description: p.description,
-    });
+  const handleOpenEdit = (promo) => {
+    setEditingPromo(promo);
+    setForm({ ...promo });
     setModalOpen(true);
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const orig = Number(form.originalPrice) || 0;
-    const disc = Number(form.discountPercent) || 0;
-    const promoPrice = Math.round(orig * (1 - disc / 100));
-    onSavePromotion({
-      ...(editing || {}),
-      name: form.name,
-      product: form.product,
-      originalPrice: orig,
-      discountPercent: disc,
-      promoPrice,
-      startDate: form.startDate,
-      endDate: form.endDate,
-      targetCustomers: form.targetCustomers,
-      description: form.description,
-      status: editing ? editing.status : 'Active',
-      source: 'Owner Approved',
-    });
+    if (!form.name.trim() || !form.product.trim()) return;
+    onSave({ ...form });
     setModalOpen(false);
+    setEditingPromo(null);
+    setForm(EMPTY_PROMO);
+  };
+
+  // Auto-calculate promotional price
+  const handleDiscountChange = (val) => {
+    const pct = Number(val);
+    const orig = Number(form.originalPrice);
+    setForm((prev) => ({
+      ...prev,
+      discountPercent: val,
+      promotionalPrice: orig > 0 && pct > 0 ? Math.round(orig * (1 - pct / 100)) : prev.promotionalPrice,
+    }));
+  };
+
+  const statusColor = {
+    Active: 'text-[#16A34A]',
+    Scheduled: 'text-[#2563EB]',
+    Completed: 'text-[#64748B]',
   };
 
   return (
     <div className="space-y-5">
-      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <PageHeader
+        title="Promotions"
+        description="Create attractive offers and promotional campaigns to increase customer interest and boost sales."
+        actions={
+          <Button variant="primary" onClick={handleOpenCreate}>
+            <Plus className="w-4 h-4" />
+            Create Promotion
+          </Button>
+        }
+      />
+
+      {/* AI Suggestion Banner */}
+      <div className="bg-gradient-to-r from-[#EFF6FF] to-[#F0FDF4] border border-[#BFDBFE] rounded-xl p-4 flex items-start gap-3">
+        <Sparkles className="w-4 h-4 text-[#1D7AFC] shrink-0 mt-0.5" />
         <div>
-          <h2 className="text-lg font-semibold text-[#0F172A]">Promotions</h2>
-          <p className="text-xs text-[#64748B]">
-            Create attractive offers and promotional campaigns to increase customer interest.
+          <p className="text-sm font-semibold text-[#0F172A]">AI Suggestion (Demo)</p>
+          <p className="text-xs text-[#64748B] mt-0.5">
+            Based on your beverage sales trend this week, a "Tea & Biscuits Bundle Deal" could increase
+            average basket value by 12–15%. Review the AI-suggested promotion below.
           </p>
         </div>
-        <Button variant="primary" onClick={openCreate}>
-          <Plus className="w-4 h-4" />
-          Create Promotion
-        </Button>
+        <span className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B] bg-white border border-[#E2E8F0] px-2 py-0.5 rounded-full shrink-0">
+          Example
+        </span>
       </div>
 
-      {/* Filter Tabs */}
+      {/* Status Tabs */}
       <div className="flex flex-wrap gap-2">
-        {['All', 'Active', 'Scheduled', 'Completed'].map((tab) => (
+        {PROMO_STATUS_TABS.map((tab) => (
           <button
             key={tab}
             type="button"
             onClick={() => setStatusTab(tab)}
-            className={`px-4 py-2 rounded-full text-xs font-semibold border transition-colors ${
+            className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${
               statusTab === tab
-                ? 'bg-[#1D7AFC] text-white border-transparent'
-                : 'bg-white text-[#64748B] border-[#E2E8F0] hover:text-[#0F172A]'
+                ? 'bg-[#0F172A] text-white'
+                : 'bg-white border border-[#E2E8F0] text-[#64748B] hover:text-[#0F172A]'
             }`}
           >
             {tab}
+            <span className="ml-1.5 text-xs opacity-70">
+              ({tab === 'All' ? promotions.length : promotions.filter((p) => p.status === tab).length})
+            </span>
           </button>
         ))}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {filtered.map((p) => (
-          <div
-            key={p.id}
-            className="bg-white border border-[#E2E8F0] rounded-2xl p-5 shadow-xs flex flex-col justify-between gap-4"
-          >
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <StatusBadge label={p.source === 'AI Suggestion' ? 'AI' : 'Completed'} />
-                <span className="text-xs font-medium text-[#64748B]">{p.status}</span>
-              </div>
-              <h3 className="text-base font-semibold text-[#0F172A]">{p.name}</h3>
-              <p className="text-xs text-[#64748B]">
-                {p.product} • <strong>{p.discountPercent}% OFF</strong> ({formatLKRCompact(p.promoPrice)}{' '}
-                <span className="line-through">{formatLKRCompact(p.originalPrice)}</span>)
-              </p>
-              <p className="text-xs text-[#64748B]">
-                Valid: {p.startDate} to {p.endDate} • {p.source}
-              </p>
-            </div>
+      {/* Promotions Grid */}
+      {filtered.length === 0 ? (
+        <div className="bg-white border border-[#E2E8F0] rounded-xl p-10 text-center">
+          <Tag className="w-10 h-10 text-[#94A3B8] mx-auto mb-3" />
+          <p className="text-sm font-semibold text-[#0F172A]">No promotions found</p>
+          <p className="text-xs text-[#64748B] mt-1 mb-4">
+            Create your first promotion to attract more customers.
+          </p>
+          <Button variant="primary" onClick={handleOpenCreate}>
+            <Plus className="w-4 h-4" />
+            Create Promotion
+          </Button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {filtered.map((promo) => (
+            <div
+              key={promo.id}
+              className="bg-white border border-[#E2E8F0] rounded-xl p-5 shadow-xs flex flex-col justify-between gap-4"
+            >
+              <div className="space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className={`text-xs font-semibold ${statusColor[promo.status] || 'text-[#64748B]'}`}>
+                        {promo.status}
+                      </span>
+                      {promo.source === 'ai' && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-[#1D7AFC] bg-[#EFF6FF] px-2 py-0.5 rounded-full">
+                          <Sparkles className="w-2.5 h-2.5" />
+                          AI Suggested
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="text-base font-semibold text-[#0F172A] mt-0.5">{promo.name}</h3>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="text-xl font-bold text-[#DC2626]">{promo.discountPercent}% OFF</p>
+                    {promo.originalPrice > 0 && (
+                      <p className="text-xs text-[#64748B]">
+                        {formatLKRCompact(promo.promotionalPrice)}
+                        <span className="line-through ml-1">{formatLKRCompact(promo.originalPrice)}</span>
+                      </p>
+                    )}
+                  </div>
+                </div>
 
-            <div className="pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
-              {p.source === 'AI Suggestion' ? (
-                <Button variant="success" size="sm" onClick={() => onApprovePromotion(p.id)}>
-                  Approve Offer
+                <p className="text-sm text-[#64748B]">
+                  <span className="font-medium text-[#0F172A]">{promo.product}</span>
+                </p>
+                {promo.description && (
+                  <p className="text-xs text-[#64748B]">{promo.description}</p>
+                )}
+                <p className="text-xs text-[#64748B]">
+                  {promo.startDate} — {promo.endDate} • {promo.targetCustomers}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2 pt-3 border-t border-[#E2E8F0]">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    onCopy(
+                      `${promo.name}: ${promo.discountPercent}% OFF on ${promo.product}. Valid ${promo.startDate} to ${promo.endDate}. Visit FreshMart Grocery, Deraniyagala!`,
+                      'Promotion text copied!'
+                    )
+                  }
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  Copy
                 </Button>
-              ) : (
-                <span className="text-xs text-[#16A34A] font-medium">Owner Approved</span>
-              )}
-              <div className="flex items-center gap-1.5">
-                <Button variant="outline" size="sm" onClick={() => openEdit(p)}>
+                <Button variant="ghost" size="sm" onClick={() => handleOpenEdit(promo)}>
                   <Edit2 className="w-3.5 h-3.5" />
                   Edit
                 </Button>
-                <Button variant="ghost" size="sm" onClick={() => onDeletePromotion(p.id)}>
-                  <Trash2 className="w-3.5 h-3.5 text-[#DC2626]" />
-                </Button>
+                <button
+                  type="button"
+                  onClick={() => setDeleteConfirm(promo.id)}
+                  className="ml-auto p-2 rounded-lg text-[#64748B] hover:text-[#DC2626] transition-colors"
+                  aria-label={`Delete ${promo.name}`}
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
               </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
+      {/* Create / Edit Modal */}
       <Modal
         open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title={editing ? 'Edit Promotion' : 'Create Promotion'}
+        onClose={() => { setModalOpen(false); setEditingPromo(null); setForm(EMPTY_PROMO); }}
+        title={editingPromo ? 'Edit Promotion' : 'Create New Promotion'}
       >
         <form onSubmit={handleSubmit} className="space-y-4">
-          <FormField id="pr-name" label="Promotion Name" required>
+          <FormField id="prom-name" label="Promotion Name" required>
             <input
-              id="pr-name"
+              id="prom-name"
               type="text"
               required
+              placeholder="e.g., Weekend Grocery Special"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="e.g., Weekend Grocery Special"
               className={inputClass}
             />
           </FormField>
-          <div className="grid grid-cols-2 gap-3">
-            <FormField id="pr-prod" label="Product" required>
-              <input
-                id="pr-prod"
-                type="text"
-                required
-                value={form.product}
-                onChange={(e) => setForm({ ...form, product: e.target.value })}
-                className={inputClass}
-              />
-            </FormField>
-            <FormField id="pr-disc" label="Discount (%)" required>
-              <input
-                id="pr-disc"
-                type="number"
-                min="1"
-                max="90"
-                required
-                value={form.discountPercent}
-                onChange={(e) => setForm({ ...form, discountPercent: e.target.value })}
-                className={inputClass}
-              />
-            </FormField>
-          </div>
+
+          <FormField id="prom-product" label="Product / Service" required>
+            <input
+              id="prom-product"
+              type="text"
+              required
+              placeholder="e.g., Rice (Samba) 5kg"
+              value={form.product}
+              onChange={(e) => setForm({ ...form, product: e.target.value })}
+              className={inputClass}
+            />
+          </FormField>
+
           <div className="grid grid-cols-3 gap-3">
-            <FormField id="pr-orig" label="Original (LKR)" required>
+            <FormField id="prom-orig" label="Original Price (LKR)">
               <input
-                id="pr-orig"
+                id="prom-orig"
                 type="number"
-                min="1"
-                required
+                min="0"
+                placeholder="0"
                 value={form.originalPrice}
                 onChange={(e) => setForm({ ...form, originalPrice: e.target.value })}
                 className={inputClass}
               />
             </FormField>
-            <FormField id="pr-start" label="Start Date" required>
+            <FormField id="prom-pct" label="Discount %">
               <input
-                id="pr-start"
+                id="prom-pct"
+                type="number"
+                min="1"
+                max="100"
+                placeholder="e.g., 10"
+                value={form.discountPercent}
+                onChange={(e) => handleDiscountChange(e.target.value)}
+                className={inputClass}
+              />
+            </FormField>
+            <FormField id="prom-promo" label="Promo Price (LKR)">
+              <input
+                id="prom-promo"
+                type="number"
+                min="0"
+                placeholder="Auto-calculated"
+                value={form.promotionalPrice}
+                onChange={(e) => setForm({ ...form, promotionalPrice: e.target.value })}
+                className={inputClass}
+              />
+            </FormField>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <FormField id="prom-start" label="Start Date">
+              <input
+                id="prom-start"
                 type="date"
-                required
                 value={form.startDate}
                 onChange={(e) => setForm({ ...form, startDate: e.target.value })}
                 className={inputClass}
               />
             </FormField>
-            <FormField id="pr-end" label="End Date" required>
+            <FormField id="prom-end" label="End Date">
               <input
-                id="pr-end"
+                id="prom-end"
                 type="date"
-                required
                 value={form.endDate}
                 onChange={(e) => setForm({ ...form, endDate: e.target.value })}
                 className={inputClass}
               />
             </FormField>
           </div>
-          <FormField id="pr-desc" label="Description">
+
+          <FormField id="prom-target" label="Target Customers">
             <input
-              id="pr-desc"
+              id="prom-target"
               type="text"
+              placeholder="e.g., All customers, Regular customers, Bulk buyers"
+              value={form.targetCustomers}
+              onChange={(e) => setForm({ ...form, targetCustomers: e.target.value })}
+              className={inputClass}
+            />
+          </FormField>
+
+          <FormField id="prom-desc" label="Description">
+            <textarea
+              id="prom-desc"
+              rows={2}
+              placeholder="Brief description of this promotion..."
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
               className={inputClass}
             />
           </FormField>
+
+          <FormField id="prom-status" label="Status">
+            <select
+              id="prom-status"
+              value={form.status}
+              onChange={(e) => setForm({ ...form, status: e.target.value })}
+              className={inputClass}
+            >
+              <option>Active</option>
+              <option>Scheduled</option>
+              <option>Completed</option>
+            </select>
+          </FormField>
+
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="outline" onClick={() => setModalOpen(false)}>
+            <Button variant="outline" onClick={() => { setModalOpen(false); setForm(EMPTY_PROMO); }}>
               Cancel
             </Button>
-            <Button type="submit" variant="primary">
-              Save Promotion
+            <Button variant="primary" type="submit">
+              {editingPromo ? 'Update Promotion' : 'Create Promotion'}
             </Button>
           </div>
         </form>
+      </Modal>
+
+      {/* Delete Confirm Modal */}
+      <Modal
+        open={Boolean(deleteConfirm)}
+        onClose={() => setDeleteConfirm(null)}
+        title="Remove Promotion?"
+      >
+        <p className="text-sm text-[#64748B] mb-4">
+          Are you sure you want to remove this promotion? This action cannot be undone.
+        </p>
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={() => setDeleteConfirm(null)}>
+            Cancel
+          </Button>
+          <Button
+            variant="danger"
+            onClick={() => {
+              onDelete(deleteConfirm);
+              setDeleteConfirm(null);
+            }}
+          >
+            Remove
+          </Button>
+        </div>
       </Modal>
     </div>
   );
 }
 
-export function ReviewRepliesPage({ reviews, onUpdateReply, onMarkReplied, onCopy }) {
+// ─── REVIEW REPLIES PAGE ──────────────────────────────────────
+const STAR_COLORS = {
+  5: 'text-amber-400',
+  4: 'text-amber-400',
+  3: 'text-[#94A3B8]',
+  2: 'text-[#94A3B8]',
+  1: 'text-[#DC2626]',
+};
+
+export function ReviewRepliesPage({ reviews, onMarkReplied, onCopy }) {
+  const [filter, setFilter] = useState('All');
+  const [replyDrafts, setReplyDrafts] = useState(() => {
+    const map = {};
+    reviews.forEach((r) => {
+      map[r.id] = r.actualReply || r.suggestedReply;
+    });
+    return map;
+  });
+  const [expandedId, setExpandedId] = useState(null);
+
+  const filtered =
+    filter === 'All'
+      ? reviews
+      : filter === 'Pending'
+      ? reviews.filter((r) => r.status === 'Pending')
+      : reviews.filter((r) => r.status === 'Replied');
+
+  const pendingCount = reviews.filter((r) => r.status === 'Pending').length;
+
   return (
-    <div className="space-y-5 max-w-4xl">
-      <div className="bg-blue-50/70 border border-blue-200 rounded-2xl px-4 py-3 flex items-start gap-2.5 text-xs text-[#0F172A]">
-        <Info className="w-4 h-4 text-[#1D7AFC] shrink-0 mt-0.5" />
-        <span>
-          Draft and copy replies below. Replies are <strong>not</strong> automatically posted to
-          Google or Facebook—copy and paste them directly when ready.
-        </span>
+    <div className="space-y-5">
+      <PageHeader
+        title="Customer Review Replies"
+        description="Respond to customer feedback with professional and friendly replies. Suggested responses are provided as editable drafts — always review before posting on external platforms."
+      />
+
+      {/* Disclaimer Banner */}
+      <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-xl p-4 flex items-start gap-3">
+        <Info className="w-4 h-4 text-[#D97706] shrink-0 mt-0.5" />
+        <p className="text-xs text-[#92400E]">
+          <span className="font-semibold">Important:</span> Replies generated here are draft suggestions only.
+          They are NOT automatically posted to any review platform. You must copy and paste them manually
+          into Google, Facebook, or other platforms.
+        </p>
       </div>
 
+      {/* Summary + Filter */}
+      <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-4 text-sm">
+          <span className="font-semibold text-[#0F172A]">{reviews.length} Reviews</span>
+          <span className="text-[#DC2626] font-medium">{pendingCount} Pending</span>
+          <span className="text-[#16A34A] font-medium">{reviews.length - pendingCount} Replied</span>
+        </div>
+        <div className="flex gap-2">
+          {['All', 'Pending', 'Replied'].map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => setFilter(f)}
+              className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                filter === f
+                  ? 'bg-[#0F172A] text-white'
+                  : 'bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B] hover:text-[#0F172A]'
+              }`}
+            >
+              {f}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Reviews List */}
       <div className="space-y-4">
-        {reviews.map((r) => (
-          <div
-            key={r.id}
-            className="bg-white border border-[#E2E8F0] rounded-2xl p-5 shadow-xs space-y-3"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-semibold text-[#0F172A]">{r.customerName}</h3>
-                  <span className="inline-flex items-center gap-0.5 text-xs font-medium text-[#F59E0B]">
-                    <Star className="w-3.5 h-3.5 fill-[#F59E0B]" />
-                    {r.rating}.0
-                  </span>
-                  <span className="text-xs text-[#94A3B8]">• {r.date}</span>
+        {filtered.map((review) => {
+          const isExpanded = expandedId === review.id;
+          const draft = replyDrafts[review.id] || '';
+          return (
+            <div
+              key={review.id}
+              className={`bg-white border rounded-xl p-5 shadow-xs ${
+                review.status === 'Pending' ? 'border-amber-200' : 'border-[#E2E8F0]'
+              }`}
+            >
+              {/* Review Header */}
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-full bg-[#EFF6FF] text-[#1D7AFC] flex items-center justify-center font-bold text-sm shrink-0">
+                    {review.customerName[0]}
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="text-sm font-semibold text-[#0F172A]">{review.customerName}</p>
+                      <span className="text-[10px] text-[#94A3B8] bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-0.5 rounded-full">
+                        {review.platform}
+                      </span>
+                      <span className="text-xs text-[#94A3B8]">{review.reviewDate}</span>
+                    </div>
+                    <div className="flex items-center gap-0.5 mt-0.5">
+                      {[...Array(5)].map((_, i) => (
+                        <Star
+                          key={i}
+                          className={`w-3.5 h-3.5 ${
+                            i < review.rating ? STAR_COLORS[review.rating] : 'text-[#E2E8F0]'
+                          }`}
+                          fill={i < review.rating ? 'currentColor' : 'none'}
+                        />
+                      ))}
+                      <span className="ml-1 text-xs text-[#64748B]">({review.rating}/5)</span>
+                    </div>
+                  </div>
                 </div>
-                <p className="text-sm text-[#475569] mt-1">&ldquo;{r.text}&rdquo;</p>
+                <StatusBadge label={review.status} />
               </div>
-              <StatusBadge label={r.status === 'Replied' ? 'Completed' : 'Pending'} />
-            </div>
 
-            <div className="space-y-1.5">
-              <label htmlFor={`rev-${r.id}`} className="text-xs font-semibold text-[#64748B]">
-                Suggested Reply
-              </label>
-              <textarea
-                id={`rev-${r.id}`}
-                rows={2}
-                value={r.suggestedReply}
-                onChange={(e) => onUpdateReply(r.id, e.target.value)}
-                className={inputClass}
-              />
-            </div>
+              {/* Review Text */}
+              <div className="mt-3 p-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg">
+                <p className="text-sm text-[#0F172A] leading-relaxed italic">
+                  "{review.reviewText}"
+                </p>
+              </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
+              {/* Reply Section */}
+              <div className="mt-3">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <MessageSquareReply className="w-4 h-4 text-[#1D7AFC]" />
+                    <span className="text-sm font-medium text-[#0F172A]">
+                      {review.status === 'Replied' ? 'Reply Sent' : 'Suggested Reply'}
+                    </span>
+                    {review.status === 'Pending' && (
+                      <span className="text-[10px] text-[#1D7AFC] font-medium bg-[#EFF6FF] px-2 py-0.5 rounded-full">
+                        AI Draft
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setExpandedId(isExpanded ? null : review.id)}
+                    className="text-xs text-[#1D7AFC] font-medium hover:underline"
+                  >
+                    {isExpanded ? 'Collapse' : 'Expand & Edit'}
+                  </button>
+                </div>
+
+                {isExpanded ? (
+                  <textarea
+                    rows={4}
+                    value={draft}
+                    onChange={(e) =>
+                      setReplyDrafts((prev) => ({ ...prev, [review.id]: e.target.value }))
+                    }
+                    className={inputClass}
+                    placeholder="Edit the reply draft..."
+                  />
+                ) : (
+                  <p className="text-sm text-[#64748B] leading-relaxed line-clamp-2">
+                    {draft}
+                  </p>
+                )}
+              </div>
+
+              {/* Actions */}
+              <div className="mt-3 flex flex-wrap items-center gap-2">
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => onCopy(r.suggestedReply, 'Reply copied!')}
+                  onClick={() => onCopy(draft, 'Reply copied to clipboard!')}
                 >
                   <Copy className="w-3.5 h-3.5" />
                   Copy Reply
                 </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() =>
-                    onUpdateReply(
-                      r.id,
-                      `Thank you, ${r.customerName}! We truly appreciate your feedback and look forward to welcoming you back to FreshMart Grocery.`
-                    )
-                  }
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  Generate Reply
-                </Button>
+                {review.status === 'Pending' && (
+                  <Button
+                    variant="success"
+                    size="sm"
+                    onClick={() => {
+                      onMarkReplied(review.id, draft);
+                      setExpandedId(null);
+                    }}
+                  >
+                    <CheckCheck className="w-3.5 h-3.5" />
+                    Mark as Replied
+                  </Button>
+                )}
+                {review.status === 'Replied' && (
+                  <span className="inline-flex items-center gap-1 text-xs text-[#16A34A] font-medium">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    Reply recorded
+                  </span>
+                )}
               </div>
-              <Button
-                variant={r.status === 'Replied' ? 'outline' : 'success'}
-                size="sm"
-                onClick={() => onMarkReplied(r.id)}
-              >
-                {r.status === 'Replied' ? 'Replied' : 'Mark as Replied'}
-              </Button>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
