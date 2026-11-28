@@ -24,6 +24,9 @@ import {
   Globe,
   LogOut,
   ShieldCheck,
+  Users,
+  Building2,
+  Activity,
 } from 'lucide-react';
 
 export const NAV_GROUPS = [
@@ -83,18 +86,18 @@ export function Sidebar({
   onLogout,
   badges = {},
   isAdmin = false,
-  isDemoMode = false,
-  demoAccountId = 'demo-freshmart',
-  demoAccounts = [],
-  onSelectDemoAccount,
 }) {
   const navGroups = isAdmin
     ? [
         {
           label: 'Administration',
-          items: [{ id: 'admin', label: 'Admin Monitor', icon: ShieldCheck }],
+          items: [
+            { id: 'admin', label: 'Platform Overview', icon: ShieldCheck },
+            { id: 'admin-users', label: 'Users', icon: Users },
+            { id: 'admin-businesses', label: 'Businesses', icon: Building2 },
+            { id: 'admin-audit', label: 'Activity Feed', icon: Activity },
+          ],
         },
-        ...NAV_GROUPS,
       ]
     : NAV_GROUPS;
 
@@ -105,7 +108,7 @@ export function Sidebar({
         <button
           type="button"
           onClick={() => {
-            onNavigate('dashboard');
+            onNavigate(isAdmin ? 'admin' : 'dashboard');
             if (isMobile) onCloseMobile();
           }}
           className="flex items-center gap-2.5 min-w-0 text-left"

@@ -13,7 +13,6 @@ import {
   Bell,
   CheckCircle2,
   Ban,
-  ArrowUpRight,
 } from 'lucide-react';
 import { SummaryCard } from '../components/ui/SummaryCard';
 import { StatusBadge } from '../components/ui/StatusBadge';
@@ -21,7 +20,7 @@ import { Button } from '../components/ui/Button';
 import { LoadingState, ErrorState } from '../components/ui/StateViews';
 import { api } from '../api/client';
 import { formatLKR, formatLKRCompact } from '../utils/format';
-import { DEMO_ACCOUNTS, getDemoAdminSnapshot } from '../data/demoAccounts';
+import { getDemoAdminSnapshot } from '../data/demoAccounts';
 
 const TABS = [
   { id: 'overview', label: 'Platform Overview' },
@@ -34,10 +33,22 @@ export function AdminDashboardPage({
   isDemoMode = false,
   isAuthenticated = false,
   currentUserId = null,
-  onSelectDemoAccount,
+  initialTab = 'overview',
+  onTabChange,
   onShowToast,
 }) {
-  const [activeTab, setActiveTab] = useState('overview');
+  const [activeTab, setActiveTab] = useState(initialTab || 'overview');
+
+  useEffect(() => {
+    if (initialTab && TABS.some((t) => t.id === initialTab)) {
+      setActiveTab(initialTab);
+    }
+  }, [initialTab]);
+
+  const selectTab = (tabId) => {
+    setActiveTab(tabId);
+    onTabChange?.(tabId);
+  };
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -206,7 +217,7 @@ export function AdminDashboardPage({
           subtitle={`${overview?.users?.active ?? 0} active · ${overview?.users?.admins ?? 0} admin`}
           icon={Users}
           tone="blue"
-          onClick={() => setActiveTab('users')}
+          onClick={() => selectTab('users')}
         />
         <SummaryCard
           title="Monitored Businesses"
@@ -214,7 +225,7 @@ export function AdminDashboardPage({
           subtitle={`${overview?.inventory?.totalProducts ?? 0} products across tenants`}
           icon={Building2}
           tone="navy"
-          onClick={() => setActiveTab('businesses')}
+          onClick={() => selectTab('businesses')}
         />
         <SummaryCard
           title="Platform Net Cashflow"
@@ -222,7 +233,7 @@ export function AdminDashboardPage({
           subtitle={`In: ${formatLKRCompact(incomeWhole)} · Out: ${formatLKRCompact(expenseWhole)}`}
           icon={Wallet}
           tone={netProfitWhole >= 0 ? 'green' : 'red'}
-          onClick={() => setActiveTab('audit')}
+          onClick={() => selectTab('audit')}
         />
         <SummaryCard
           title="Inventory & Alert Risk"
@@ -232,7 +243,7 @@ export function AdminDashboardPage({
           } unread`}
           icon={AlertTriangle}
           tone={alertTotal > 0 ? 'orange' : 'green'}
-          onClick={() => setActiveTab('audit')}
+          onClick={() => selectTab('audit')}
         />
       </div>
 
@@ -242,7 +253,7 @@ export function AdminDashboardPage({
           <button
             key={tab.id}
             type="button"
-            onClick={() => setActiveTab(tab.id)}
+            onClick={() => selectTab(tab.id)}
             className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
               activeTab === tab.id
                 ? 'bg-[#1D7AFC] text-white shadow-xs'
