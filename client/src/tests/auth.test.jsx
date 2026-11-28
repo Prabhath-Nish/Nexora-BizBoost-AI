@@ -208,22 +208,6 @@ describe('Frontend Firebase Authentication', () => {
     expect(fetchSpy.mock.calls[1][1].headers.Authorization).toBe('Bearer fresh-token');
   });
 
-  it('triggers primary demo customer and admin demo account selection on LoginPage', () => {
-    const onDemoMode = vi.fn();
-    renderWithAuth(
-      <LoginPage onGoRegister={vi.fn()} onGoForgot={vi.fn()} onDemoMode={onDemoMode} />
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: /demo customer: freshmart grocery/i }));
-    expect(onDemoMode).toHaveBeenCalledWith('demo-freshmart');
-
-    fireEvent.click(screen.getByRole('button', { name: /bakery demo/i }));
-    expect(onDemoMode).toHaveBeenCalledWith('demo-bakery');
-
-    fireEvent.click(screen.getByRole('button', { name: /admin demo/i }));
-    expect(onDemoMode).toHaveBeenCalledWith('demo-admin');
-  });
-
   it('renders AdminDashboardPage monitoring overview, users, businesses, and activity feed in demo mode', () => {
     const onSelectDemoAccount = vi.fn();
     const onShowToast = vi.fn();

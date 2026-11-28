@@ -350,53 +350,7 @@ export function AdminDashboardPage({
             </div>
           </div>
 
-          {/* Demo Accounts Showcase */}
-          {isDemoMode && onSelectDemoAccount && (
-            <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-base font-semibold text-[#0F172A]">
-                    Demo Customer Accounts
-                  </h3>
-                  <p className="text-xs text-[#64748B]">
-                    Open any seeded demo customer workspace directly to inspect their inventory, finance, and marketing pages.
-                  </p>
-                </div>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                {DEMO_ACCOUNTS.filter((a) => a.role !== 'ADMIN').map((acc) => (
-                  <div
-                    key={acc.id}
-                    className="p-4 rounded-xl border border-[#E2E8F0] bg-[#F6F8FC] flex flex-col justify-between gap-3"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-semibold text-[#0F172A]">
-                          {acc.businessName}
-                        </span>
-                        <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-white border border-[#E2E8F0] text-[#1D7AFC]">
-                          {acc.businessType}
-                        </span>
-                      </div>
-                      <p className="text-xs text-[#64748B] mt-1">
-                        {acc.userName} ({acc.email})
-                      </p>
-                      <p className="text-xs text-[#475569] mt-2">{acc.description}</p>
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => onSelectDemoAccount(acc.id)}
-                      className="w-full justify-center"
-                    >
-                      Open Customer View
-                      <ArrowUpRight className="w-3.5 h-3.5" />
-                    </Button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+          {/* Demo Accounts Showcase removed from UI */}
         </div>
       )}
 
@@ -472,15 +426,6 @@ export function AdminDashboardPage({
                       </td>
                       <td className="py-3 text-right">
                         <div className="inline-flex items-center gap-2">
-                          {isDemoMode && u.role !== 'ADMIN' && onSelectDemoAccount && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => onSelectDemoAccount(u._id)}
-                            >
-                              Switch
-                            </Button>
-                          )}
                           <Button
                             variant="outline"
                             size="sm"
