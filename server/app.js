@@ -15,6 +15,8 @@ import financeRoutes from './routes/finance.routes.js';
 import marketingRoutes from './routes/marketing.routes.js';
 import advisorRoutes from './routes/advisor.routes.js';
 import notificationRoutes from './routes/notification.routes.js';
+import dashboardRoutes from './routes/dashboard.routes.js';
+import analyticsRoutes from './routes/analytics.routes.js';
 
 export function createApp() {
   const app = express();
@@ -48,6 +50,8 @@ export function createApp() {
   app.use('/api/marketing', marketingRoutes);
   app.use('/api/advisor', advisorRoutes);
   app.use('/api/notifications', notificationRoutes);
+  app.use('/api/dashboard', dashboardRoutes);
+  app.use('/api/analytics', analyticsRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

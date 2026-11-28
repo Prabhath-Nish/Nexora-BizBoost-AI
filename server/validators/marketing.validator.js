@@ -106,3 +106,82 @@ export const listMarketingQuerySchema = listQuerySchema.extend({
   language: languageEnum.optional(),
   source: z.enum(['AI Suggestion', 'Owner Approved']).optional(),
 });
+
+/* ==================== AI GENERATION SCHEMAS ==================== */
+
+export const generatePlanInputSchema = z.object({
+  language: languageEnum.default('English'),
+  weekStarting: z.string().optional(),
+  focusNote: z.string().trim().max(240).optional().default(''),
+});
+
+export const geminiPlanOutputSchema = z.object({
+  weekTheme: z.string().trim().min(1).max(160),
+  tasks: z
+    .array(
+      z.object({
+        day: z.enum(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']),
+        title: z.string().trim().min(1).max(200),
+        description: z.string().trim().max(500).default(''),
+        durationMinutes: z.number().int().min(5).max(60).default(10),
+        platform: z.string().trim().min(1).max(80),
+        content: z.string().trim().min(1).max(2000),
+        CTA: z.string().trim().max(240).default(''),
+      })
+    )
+    .length(5),
+});
+
+export const geminiSingleTaskOutputSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  description: z.string().trim().max(500).default(''),
+  durationMinutes: z.number().int().min(5).max(60).default(10),
+  platform: z.string().trim().min(1).max(80),
+  content: z.string().trim().min(1).max(2000),
+  CTA: z.string().trim().max(240).default(''),
+});
+
+export const generateDraftInputSchema = z.object({
+  contentType: z.string().trim().min(1).max(80),
+  platform: z.string().trim().min(1).max(80),
+  product: z.string().trim().max(160).optional().default(''),
+  description: z.string().trim().max(500).optional().default(''),
+  audience: z.string().trim().max(160).optional().default(''),
+  objective: z.string().trim().max(160).optional().default(''),
+  language: languageEnum.default('English'),
+  tone: z.string().trim().max(80).optional().default('Friendly'),
+});
+
+export const geminiDraftOutputSchema = z.object({
+  headline: z.string().trim().min(1).max(240),
+  caption: z.string().trim().min(1).max(2000),
+  hashtags: z.string().trim().max(400).default(''),
+  CTA: z.string().trim().max(240).default(''),
+  imageDescription: z.string().trim().max(400).default(''),
+});
+
+export const generateReviewReplyInputSchema = z.object({
+  customerName: z.string().trim().min(1).max(120).optional(),
+  rating: z.number().int().min(1).max(5).optional(),
+  text: z.string().trim().min(1).max(1000).optional(),
+  language: languageEnum.default('English'),
+});
+
+export const geminiReviewReplyOutputSchema = z.object({
+  suggestedReply: z.string().trim().min(1).max(1000),
+});
+
+export const geminiPromotionSuggestionsSchema = z.object({
+  suggestions: z
+    .array(
+      z.object({
+        productName: z.string().trim().min(1).max(140),
+        name: z.string().trim().min(1).max(160),
+        discountPercent: z.number().min(5).max(40),
+        targetCustomers: z.string().trim().max(200).default('Local shoppers'),
+        description: z.string().trim().max(500).default(''),
+      })
+    )
+    .min(1)
+    .max(3),
+});

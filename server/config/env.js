@@ -10,12 +10,10 @@ const envSchema = z.object({
     .string()
     .min(1, 'MONGODB_URI is required')
     .default('mongodb://127.0.0.1:27017/bizboost_ai'),
-  JWT_SECRET: z
-    .string()
-    .min(16, 'JWT_SECRET must be at least 16 characters')
-    .default('dev_only_jwt_secret_change_in_production'),
-  JWT_EXPIRES_IN: z.string().default('7d'),
-  CORS_ORIGIN: z.string().default('http://localhost:5173'),
+  FIREBASE_PROJECT_ID: z.string().optional().default(''),
+  FIREBASE_CLIENT_EMAIL: z.string().optional().default(''),
+  FIREBASE_PRIVATE_KEY: z.string().optional().default(''),
+  CORS_ORIGIN: z.string().default('http://localhost:5173,http://127.0.0.1:5173'),
   GEMINI_API_KEY: z.string().optional().default(''),
 });
 

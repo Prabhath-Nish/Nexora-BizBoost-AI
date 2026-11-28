@@ -7,8 +7,8 @@ import { MarketingPlan } from '../models/MarketingPlan.js';
 import { Promotion } from '../models/Promotion.js';
 import { CustomerReview } from '../models/CustomerReview.js';
 import { computeFinanceSummaryFromList } from './finance.service.js';
+import { generateStructuredJson } from './gemini.service.js';
 import { geminiAdvisorResponseSchema } from '../validators/advisor.validator.js';
-import { env } from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
 import { buildPaginationMeta } from '../utils/queryParams.js';
 import { fromMinorUnits } from '../utils/money.js';
@@ -168,61 +168,22 @@ export function buildDeterministicRecommendations(snapshot) {
 }
 
 export async function callGeminiAdvisor(snapshot) {
-  if (!env.GEMINI_API_KEY) {
-    return null;
-  }
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 12000);
-
-  try {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(
-      env.GEMINI_API_KEY
-    )}`;
-
-    const prompt = [
-      'You are an analytical small-business advisor.',
-      'Use ONLY the verified JSON snapshot provided below. Do not invent facts, prices, or metrics.',
+  const data = await generateStructuredJson({
+    systemInstruction:
+      'You are an analytical small-business advisor. Use ONLY the verified JSON snapshot provided below. Do not invent facts, prices, or metrics.',
+    prompt: [
       'Return valid JSON matching: { "recommendations": [{ "category": "Inventory|Marketing|Finance|Growth", "priority": "High|Medium|Low", "title": "...", "explanation": "...", "supportingData": "...", "suggestedAction": "...", "targetPage": "dashboard|stock-alerts|finance-income|finance-expenses|marketing-plans|marketing-reviews" }] }.',
       `Snapshot: ${JSON.stringify(snapshot)}`,
-    ].join('\n');
+    ].join('\n'),
+    schema: geminiAdvisorResponseSchema,
+    temperature: 0.2,
+  });
 
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal: controller.signal,
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          temperature: 0.2,
-        },
-      }),
-    });
-
-    if (!response.ok) {
-      throw new Error(`Gemini HTTP ${response.status}`);
-    }
-
-    const raw = await response.json();
-    const text = raw?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!text) {
-      throw new Error('Empty Gemini response');
-    }
-
-    const parsedJson = JSON.parse(text);
-    const validated = geminiAdvisorResponseSchema.safeParse(parsedJson);
-    if (!validated.success) {
-      throw new Error('Invalid Gemini structured output');
-    }
-
-    return validated.data.recommendations.map((r) => ({
-      ...r,
-      isDemoExample: false,
-    }));
-  } finally {
-    clearTimeout(timeout);
-  }
+  if (!data) return null;
+  return data.recommendations.map((r) => ({
+    ...r,
+    isDemoExample: false,
+  }));
 }
 
 export async function generateRecommendations(business) {

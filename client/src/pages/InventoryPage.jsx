@@ -670,13 +670,11 @@ function AlertCard({ product: p, onResolveRestock }) {
 
 // ─── STOCK HISTORY PAGE ───────────────────────────────────────
 export function StockHistoryPage({ movements }) {
-  const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('All');
   const [dateFilter, setDateFilter] = useState('');
   const [search, setSearch] = useState('');
 
   const filtered = movements.filter((m) => {
-    const matchesSearch = m.productName.toLowerCase().includes(search.toLowerCase());
     const matchesType = typeFilter === 'All' || m.type === typeFilter;
     const matchesDate = !dateFilter || m.timestamp.startsWith(dateFilter);
     const matchesSearch =

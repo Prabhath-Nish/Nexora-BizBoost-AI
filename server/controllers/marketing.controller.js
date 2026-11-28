@@ -207,3 +207,56 @@ export async function deleteReview(req, res, next) {
     return next(err);
   }
 }
+
+export async function generatePlan(req, res, next) {
+  try {
+    const result = await marketingService.generateWeeklyPlanAI(req.business, req.body);
+    return sendSuccess(res, result, null, 201);
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function regenerateTask(req, res, next) {
+  try {
+    const result = await marketingService.regenerateSingleTaskAI(
+      req.business,
+      req.params.planId,
+      req.params.taskId
+    );
+    return sendSuccess(res, result);
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function generateDraft(req, res, next) {
+  try {
+    const result = await marketingService.generateContentDraftAI(req.business, req.body);
+    return sendSuccess(res, result);
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function generateReviewReply(req, res, next) {
+  try {
+    const result = await marketingService.generateReviewReplyAI(
+      req.business,
+      req.params.id || null,
+      req.body
+    );
+    return sendSuccess(res, result);
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function suggestPromotions(req, res, next) {
+  try {
+    const result = await marketingService.suggestPromotionsAI(req.business);
+    return sendSuccess(res, result, null, 201);
+  } catch (err) {
+    return next(err);
+  }
+}

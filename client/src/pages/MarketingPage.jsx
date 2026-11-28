@@ -21,7 +21,6 @@ import { Button } from '../components/ui/Button';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { Modal } from '../components/ui/Modal';
 import { FormField, inputClass } from '../components/ui/FormField';
-import { Modal } from '../components/ui/Modal';
 import { formatLKRCompact } from '../utils/format';
 
 // ─── PAGE HEADER COMPONENT (reused across pages) ─────────────
@@ -220,7 +219,12 @@ export function MarketingWeeklyPlanPage({
 }
 
 // ─── CONTENT GENERATOR PAGE ───────────────────────────────────
-export function ContentGeneratorPage({ mode = 'generator', onCopy, business }) {
+export function ContentGeneratorPage({
+  mode = 'generator',
+  onCopy,
+  business,
+  onGenerateContent,
+}) {
   const [contentType, setContentType] = useState(
     mode === 'promotions'
       ? 'Special Offer'
@@ -251,16 +255,37 @@ export function ContentGeneratorPage({ mode = 'generator', onCopy, business }) {
       'Hi! Fresh groceries available at FreshMart Deraniyagala. Rice (Samba) 5kg and Coconut Oil in stock today. Reply YES for our price list.',
   });
 
-  const handleGenerate = (e) => {
+  const handleGenerate = async (e) => {
     e.preventDefault();
-    if (form.language === 'Sinhala') {
+    if (onGenerateContent) {
+      const live = await onGenerateContent({
+        contentType,
+        platform,
+        product: productInfo,
+        description: productInfo,
+        objective,
+        language,
+        tone,
+      });
+      if (live) {
+        setGenerated({
+          headline: live.headline || `${productInfo} — ${businessName}`,
+          caption: live.caption,
+          hashtags: live.hashtags || '',
+          cta: live.CTA || '',
+          whatsappMessage: live.caption,
+        });
+        return;
+      }
+    }
+    if (language === 'Sinhala') {
       setGenerated({
         caption: `FreshMart Deraniyagala වෙතින් ${productInfo} දිනපතා ලබා ගන්න! 12 ප්‍රධාන වීදිය, Deraniyagala. උදෑසන 7 සිට රාත්‍රී 8 දක්වා. [INSERT PRICE IN LKR]`,
         hashtags: '#FreshMart #Deraniyagala #SriLanka #GroceryStore',
         cta: 'ඇණවුම් සඳහා 077-XXX-XXXX ඇමතීම!',
         whatsappMessage: `ආයුබෝවන්! FreshMart Deraniyagala වෙතින් ${productInfo} ලබා ගන්න. මිල ලැයිස්තු YES ලෙස reply කරන්න.`,
       });
-    } else if (form.language === 'Tamil') {
+    } else if (language === 'Tamil') {
       setGenerated({
         caption: `FreshMart Deraniyagala-இல் ${productInfo} தினமும் கிடைக்கும்! 12 Main Street. காலை 7 முதல் இரவு 8 வரை. [INSERT PRICE IN LKR]`,
         hashtags: '#FreshMart #Deraniyagala #SriLanka #GroceryStore',
@@ -826,7 +851,7 @@ const STAR_COLORS = {
   1: 'text-[#DC2626]',
 };
 
-export function ReviewRepliesPage({ reviews, onMarkReplied, onCopy }) {
+export function ReviewRepliesPage({ reviews, onMarkReplied, onGenerateReply, onCopy }) {
   const [filter, setFilter] = useState('All');
   const [replyDrafts, setReplyDrafts] = useState(() => {
     const map = {};
@@ -980,6 +1005,21 @@ export function ReviewRepliesPage({ reviews, onMarkReplied, onCopy }) {
 
               {/* Actions */}
               <div className="mt-3 flex flex-wrap items-center gap-2">
+                {onGenerateReply && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={async () => {
+                      const reply = await onGenerateReply(review);
+                      if (reply) {
+                        setReplyDrafts((prev) => ({ ...prev, [review.id]: reply }));
+                      }
+                    }}
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-[#1D7AFC]" />
+                    AI Draft Reply
+                  </Button>
+                )}
                 <Button
                   variant="outline"
                   size="sm"
