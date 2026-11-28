@@ -9,6 +9,8 @@ import {
   INITIAL_TRANSACTIONS,
   MONTHLY_FINANCE_SERIES,
   WEEKLY_MARKETING_PLANS,
+  INITIAL_PROMOTIONS,
+  INITIAL_REVIEWS,
   INITIAL_AI_RECOMMENDATIONS,
   INITIAL_NOTIFICATIONS,
   INITIAL_PROMOTIONS,
@@ -28,7 +30,7 @@ import { AdvisorPage } from './pages/AdvisorPage';
 import { NotificationsPage, SettingsPage } from './pages/NotificationsAndSettingsPage';
 
 export default function App() {
-  const [viewMode, setViewMode] = useState('landing'); // 'landing' | 'app'
+  const [viewMode, setViewMode] = useState('app');
   const [activePage, setActivePage] = useState('dashboard');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -43,9 +45,12 @@ export default function App() {
   const [products, setProducts] = useState(INITIAL_PRODUCTS);
   const [editingProduct, setEditingProduct] = useState(null);
   const [movements, setMovements] = useState(INITIAL_STOCK_MOVEMENTS);
+  const [resolvedAlertsCount, setResolvedAlertsCount] = useState(1);
   const [transactions, setTransactions] = useState(INITIAL_TRANSACTIONS);
   const [language, setLanguage] = useState('English');
   const [plansByLang, setPlansByLang] = useState(WEEKLY_MARKETING_PLANS);
+  const [promotions, setPromotions] = useState(INITIAL_PROMOTIONS);
+  const [reviews, setReviews] = useState(INITIAL_REVIEWS);
   const [recommendations, setRecommendations] = useState(INITIAL_AI_RECOMMENDATIONS);
   const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
   const [promotions, setPromotions] = useState(INITIAL_PROMOTIONS);
@@ -243,6 +248,7 @@ export default function App() {
         return (
           <ProductFormPage
             initialProduct={editingProduct}
+            existingSkus={products.map((p) => p.sku.toUpperCase())}
             onSave={handleSaveProduct}
             onCancel={() => {
               setEditingProduct(null);
@@ -254,6 +260,11 @@ export default function App() {
         return (
           <StockAlertsPage
             products={products}
+            resolvedCount={resolvedAlertsCount}
+            onViewProduct={(p) => {
+              setEditingProduct(p);
+              setActivePage('inventory-add');
+            }}
             onResolveRestock={(id, qty) => {
               handleStockMove(id, 'IN', qty, 'Restocked via Stock Alerts');
               showToast('Alert resolved — stock updated');
@@ -279,6 +290,14 @@ export default function App() {
               setTransactions((prev) => [{ ...tx, id: `tx-${Date.now()}` }, ...prev]);
               showToast('Income recorded successfully');
             }}
+            onUpdateTransaction={(tx) => {
+              setTransactions((prev) => prev.map((t) => (t.id === tx.id ? tx : t)));
+              showToast('Transaction updated');
+            }}
+            onDeleteTransaction={(id) => {
+              setTransactions((prev) => prev.filter((t) => t.id !== id));
+              showToast('Transaction deleted');
+            }}
           />
         );
       case 'finance-expenses':
@@ -290,6 +309,14 @@ export default function App() {
               setTransactions((prev) => [{ ...tx, id: `tx-${Date.now()}` }, ...prev]);
               showToast('Expense recorded successfully');
             }}
+            onUpdateTransaction={(tx) => {
+              setTransactions((prev) => prev.map((t) => (t.id === tx.id ? tx : t)));
+              showToast('Transaction updated');
+            }}
+            onDeleteTransaction={(id) => {
+              setTransactions((prev) => prev.filter((t) => t.id !== id));
+              showToast('Transaction deleted');
+            }}
           />
         );
       case 'finance-transactions':
@@ -300,6 +327,14 @@ export default function App() {
             onAddTransaction={(tx) => {
               setTransactions((prev) => [{ ...tx, id: `tx-${Date.now()}` }, ...prev]);
               showToast('Transaction saved successfully');
+            }}
+            onUpdateTransaction={(tx) => {
+              setTransactions((prev) => prev.map((t) => (t.id === tx.id ? tx : t)));
+              showToast('Transaction updated');
+            }}
+            onDeleteTransaction={(id) => {
+              setTransactions((prev) => prev.filter((t) => t.id !== id));
+              showToast('Transaction deleted');
             }}
           />
         );

@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { StatusBadge } from '../components/ui/StatusBadge';
+import { Modal } from '../components/ui/Modal';
 import { FormField, inputClass } from '../components/ui/FormField';
 import { Modal } from '../components/ui/Modal';
 import { formatLKRCompact } from '../utils/format';
@@ -50,6 +51,17 @@ export function MarketingWeeklyPlanPage({
   const [editingId, setEditingId] = useState(null);
   const completedCount = tasks.filter((t) => t.completed).length;
   const progressPct = Math.round((completedCount / tasks.length) * 100);
+
+  if (!tasks || tasks.length === 0) {
+    return (
+      <EmptyState
+        title="No marketing plan yet"
+        description="You don't have a marketing plan yet. Generate your first weekly plan to get started."
+        actionLabel="Generate Weekly Plan"
+        onAction={onRegeneratePlan}
+      />
+    );
+  }
 
   return (
     <div className="space-y-5">
@@ -108,7 +120,7 @@ export function MarketingWeeklyPlanPage({
           return (
             <div
               key={task.id}
-              className={`bg-white border rounded-xl p-5 shadow-xs ${
+              className={`bg-white border rounded-2xl p-5 shadow-xs ${
                 task.completed ? 'border-emerald-200 bg-emerald-50/15' : 'border-[#E2E8F0]'
               }`}
             >
@@ -128,7 +140,7 @@ export function MarketingWeeklyPlanPage({
                   </button>
                   <div>
                     <div className="flex flex-wrap items-center gap-2 text-xs text-[#64748B]">
-                      <span className="font-semibold text-[#172554]">{task.day}</span>
+                      <span className="font-semibold text-[#1D7AFC]">{task.day}</span>
                       <span>•</span>
                       <span>{task.date}</span>
                       <span>•</span>
@@ -150,7 +162,7 @@ export function MarketingWeeklyPlanPage({
                 <StatusBadge label={task.completed ? 'Completed' : 'Pending'} />
               </div>
 
-              <div className="mt-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-3.5">
+              <div className="mt-3 bg-[#F6F8FC] border border-[#E2E8F0] rounded-xl p-3.5">
                 {isEditing ? (
                   <textarea
                     rows={4}
@@ -230,6 +242,7 @@ export function ContentGeneratorPage({ mode = 'generator', onCopy, business }) {
   const businessLocation = business?.location || 'Deraniyagala, Sri Lanka';
 
   const [generated, setGenerated] = useState({
+    headline: 'Fresh Weekly Staples at FreshMart Grocery!',
     caption:
       'Fresh groceries every day at FreshMart, Deraniyagala! Today we have freshly stocked Rice (Samba) 5kg and Coconut Oil 1L at great prices. Visit us at 12 Main Street or call to order. Open 7 AM - 8 PM daily. [INSERT PRICE IN LKR]',
     hashtags: '#FreshMart #Deraniyagala #GroceryStore #SriLanka #FreshFood',
@@ -240,14 +253,14 @@ export function ContentGeneratorPage({ mode = 'generator', onCopy, business }) {
 
   const handleGenerate = (e) => {
     e.preventDefault();
-    if (language === 'Sinhala') {
+    if (form.language === 'Sinhala') {
       setGenerated({
         caption: `FreshMart Deraniyagala වෙතින් ${productInfo} දිනපතා ලබා ගන්න! 12 ප්‍රධාන වීදිය, Deraniyagala. උදෑසන 7 සිට රාත්‍රී 8 දක්වා. [INSERT PRICE IN LKR]`,
         hashtags: '#FreshMart #Deraniyagala #SriLanka #GroceryStore',
         cta: 'ඇණවුම් සඳහා 077-XXX-XXXX ඇමතීම!',
         whatsappMessage: `ආයුබෝවන්! FreshMart Deraniyagala වෙතින් ${productInfo} ලබා ගන්න. මිල ලැයිස්තු YES ලෙස reply කරන්න.`,
       });
-    } else if (language === 'Tamil') {
+    } else if (form.language === 'Tamil') {
       setGenerated({
         caption: `FreshMart Deraniyagala-இல் ${productInfo} தினமும் கிடைக்கும்! 12 Main Street. காலை 7 முதல் இரவு 8 வரை. [INSERT PRICE IN LKR]`,
         hashtags: '#FreshMart #Deraniyagala #SriLanka #GroceryStore',

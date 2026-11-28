@@ -28,6 +28,7 @@ import { DataTable } from '../components/ui/DataTable';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { FormField, inputClass } from '../components/ui/FormField';
+import { EmptyState } from '../components/ui/StateViews';
 import { formatLKR, formatLKRCompact } from '../utils/format';
 
 const EXPENSE_COLORS = ['#172554', '#2563EB', '#F59E0B', '#64748B', '#16A34A', '#DC2626'];
@@ -101,7 +102,7 @@ export function FinanceOverviewPage({ transactions, monthlySeries, onNavigate })
           value={formatLKRCompact(netBalance)}
           subtitle="Income minus expenses"
           icon={Wallet}
-          tone="navy"
+          tone="blue"
         />
         <SummaryCard
           title="Outstanding Payments"
@@ -246,12 +247,15 @@ export function TransactionsLedgerPage({
   mode = 'ALL',
   transactions,
   onAddTransaction,
+  onUpdateTransaction,
+  onDeleteTransaction,
   onExportToast,
 }) {
   const [search, setSearch] = useState('');
   const [dateFilter, setDateFilter] = useState('');
   const [typeTabFilter, setTypeTabFilter] = useState('All');
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingTx, setEditingTx] = useState(null);
   const [form, setForm] = useState({
     type: mode === 'EXPENSE' ? 'EXPENSE' : 'INCOME',
     category: mode === 'EXPENSE' ? 'Stock Purchases' : 'Product Sales',
@@ -260,6 +264,7 @@ export function TransactionsLedgerPage({
     method: 'Cash',
     date: '2026-11-28',
     description: '',
+    notes: '',
   });
 
   const pageTitle =
@@ -295,9 +300,12 @@ export function TransactionsLedgerPage({
   const handleCreate = (e) => {
     e.preventDefault();
     if (!form.amount || Number(form.amount) <= 0) return;
-    onAddTransaction({ ...form, amount: Number(form.amount) });
+    if (editingTx && onUpdateTransaction) {
+      onUpdateTransaction({ ...editingTx, ...form, amount: Number(form.amount) });
+    } else {
+      onAddTransaction({ ...form, amount: Number(form.amount) });
+    }
     setModalOpen(false);
-    setForm({ ...form, amount: '', description: '' });
   };
 
   const columns = [
@@ -313,6 +321,7 @@ export function TransactionsLedgerPage({
     },
     { key: 'description', header: 'Description' },
     { key: 'category', header: 'Category' },
+    { key: 'method', header: 'Method' },
     {
       key: 'status',
       header: 'Status',
@@ -331,6 +340,33 @@ export function TransactionsLedgerPage({
         >
           {t.type === 'INCOME' ? '+' : '-'} {formatLKRCompact(t.amount)}
         </span>
+      ),
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      align: 'right',
+      render: (t) => (
+        <div className="inline-flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => openEdit(t)}
+            aria-label={`Edit ${t.description}`}
+            className="p-1.5 rounded-lg text-[#64748B] hover:text-[#1D7AFC]"
+          >
+            <Edit2 className="w-4 h-4" />
+          </button>
+          {onDeleteTransaction && (
+            <button
+              type="button"
+              onClick={() => onDeleteTransaction(t.id)}
+              aria-label={`Delete ${t.description}`}
+              className="p-1.5 rounded-lg text-[#64748B] hover:text-[#DC2626]"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          )}
+        </div>
       ),
     },
   ];
@@ -374,7 +410,7 @@ export function TransactionsLedgerPage({
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search transactions..."
               aria-label="Search transactions"
-              className="w-full h-10 pl-9 pr-3 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg"
+              className="w-full h-10 pl-9 pr-3 text-sm bg-[#F6F8FC] border border-[#E2E8F0] rounded-lg"
             />
           </div>
           <input
@@ -382,7 +418,7 @@ export function TransactionsLedgerPage({
             aria-label="Filter by date"
             value={dateFilter}
             onChange={(e) => setDateFilter(e.target.value)}
-            className="h-10 px-3 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg"
+            className="h-10 px-3 text-sm bg-[#F6F8FC] border border-[#E2E8F0] rounded-lg"
           />
           {(mode === 'ALL' || mode === 'REPORTS') && (
             <select
@@ -443,7 +479,7 @@ export function TransactionsLedgerPage({
         onClose={() => setModalOpen(false)}
         title={form.type === 'INCOME' ? 'Record Income' : 'Record Expense'}
       >
-        <form onSubmit={handleCreate} className="space-y-4">
+        <form onSubmit={handleSave} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <FormField id="tx-type" label="Type">
               <select

@@ -94,11 +94,14 @@ export function InventoryProductsPage({
     },
     {
       key: 'currentStock',
-      header: 'In Stock',
+      header: 'Stock / Min',
       align: 'right',
       render: (p) => (
-        <span className="font-semibold text-[#0F172A]">
-          {p.currentStock} {p.unit}
+        <span>
+          <span className="font-semibold text-[#0F172A]">{p.currentStock}</span>{' '}
+          <span className="text-xs text-[#64748B]">
+            / {p.minStock} {p.unit}
+          </span>
         </span>
       ),
     },
@@ -188,7 +191,7 @@ export function InventoryProductsPage({
         <SummaryCard title="In Stock" value={inStockCount} icon={CheckCircle2} tone="green" />
         <SummaryCard title="Low Stock" value={lowStockCount} icon={AlertTriangle} tone="orange" />
         <SummaryCard title="Out of Stock" value={outOfStockCount} icon={XCircle} tone="red" />
-        <SummaryCard title="Stock Value" value={formatLKRCompact(totalValue)} icon={Wallet} tone="navy" />
+        <SummaryCard title="Stock Value" value={formatLKRCompact(totalValue)} icon={Wallet} tone="blue" />
       </div>
 
       {/* Search + Filter + Add */}
@@ -208,8 +211,11 @@ export function InventoryProductsPage({
           <select
             aria-label="Filter by category"
             value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            className="h-10 px-3 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg"
+            onChange={(e) => {
+              setCategoryFilter(e.target.value);
+              setPage(1);
+            }}
+            className="h-10 px-3 text-sm bg-[#F6F8FC] border border-[#E2E8F0] rounded-lg"
           >
             {categories.map((c) => (
               <option key={c} value={c}>{c}</option>
@@ -235,7 +241,7 @@ export function InventoryProductsPage({
 
       <DataTable
         columns={columns}
-        data={filtered}
+        data={paginated}
         emptyState={
           <EmptyState
             title="No products found"
@@ -384,8 +390,9 @@ export function ProductFormPage({ initialProduct, onSave, onCancel }) {
 
     onSave({
       ...form,
+      sku: form.sku.trim().toUpperCase(),
       purchasePrice: Number(form.purchasePrice),
-      sellingPrice: Number(form.sellingPrice) || 0,
+      sellingPrice: Number(form.sellingPrice),
       currentStock: Number(form.currentStock),
       minStock: Number(form.minStock) || 0,
       targetStock: Number(form.targetStock) || 0,
@@ -663,11 +670,13 @@ function AlertCard({ product: p, onResolveRestock }) {
 
 // ─── STOCK HISTORY PAGE ───────────────────────────────────────
 export function StockHistoryPage({ movements }) {
+  const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('All');
   const [dateFilter, setDateFilter] = useState('');
   const [search, setSearch] = useState('');
 
   const filtered = movements.filter((m) => {
+    const matchesSearch = m.productName.toLowerCase().includes(search.toLowerCase());
     const matchesType = typeFilter === 'All' || m.type === typeFilter;
     const matchesDate = !dateFilter || m.timestamp.startsWith(dateFilter);
     const matchesSearch =
@@ -739,7 +748,7 @@ export function StockHistoryPage({ movements }) {
           aria-label="Filter by movement type"
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
-          className="h-10 px-3 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg"
+          className="h-10 px-3 text-sm bg-[#F6F8FC] border border-[#E2E8F0] rounded-lg"
         >
           <option value="All">All Movements</option>
           <option value="IN">Stock IN</option>
@@ -751,7 +760,7 @@ export function StockHistoryPage({ movements }) {
           aria-label="Filter by date"
           value={dateFilter}
           onChange={(e) => setDateFilter(e.target.value)}
-          className="h-10 px-3 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg"
+          className="h-10 px-3 text-sm bg-[#F6F8FC] border border-[#E2E8F0] rounded-lg"
         />
         {(typeFilter !== 'All' || dateFilter || search) && (
           <button
