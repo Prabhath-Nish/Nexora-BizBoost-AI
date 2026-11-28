@@ -34,6 +34,11 @@ async function request(path, options = {}, retried = false, overrideToken = null
         `Backend API URL is not configured for production (${API_BASE}). Set VITE_API_BASE_URL in Vercel Environment Variables to your live Render backend URL (ending in /api) and redeploy.`
       );
     }
+    if (isRemoteBrowser) {
+      throw new Error(
+        `Cannot reach the BizBoost AI backend (${API_BASE}). If the server is starting up on Render, wait 20-30s and retry; otherwise check Render CORS_ORIGIN settings.`
+      );
+    }
     throw new Error(
       `Cannot connect to the BizBoost AI backend (${API_BASE}). Please ensure the server is running.`
     );
