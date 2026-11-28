@@ -2,6 +2,7 @@ import React from 'react';
 import { Bell, Menu, Search, Building2 } from 'lucide-react';
 
 const PAGE_META = {
+  admin: { section: 'Administration', title: 'Admin Monitor' },
   dashboard: { section: 'Overview', title: 'Dashboard' },
   'marketing-plans': { section: 'Marketing', title: 'Weekly Plans' },
   'marketing-generator': { section: 'Marketing', title: 'Content Generator' },

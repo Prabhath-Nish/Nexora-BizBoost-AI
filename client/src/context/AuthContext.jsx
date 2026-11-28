@@ -13,6 +13,7 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(isFirebaseConfigured());
   const [authError, setAuthError] = useState('');
   const [isDemoMode, setIsDemoMode] = useState(!isFirebaseConfigured());
+  const [demoAccountId, setDemoAccountId] = useState('demo-freshmart');
 
   const lastFetchedUid = useRef(null);
 
@@ -141,6 +142,7 @@ export function AuthProvider({ children }) {
       setMongoUser(null);
       setMongoBusiness(null);
       setIsDemoMode(false);
+      setDemoAccountId('demo-freshmart');
       lastFetchedUid.current = null;
     }
   };
@@ -151,18 +153,33 @@ export function AuthProvider({ children }) {
     await fetchMongoProfile(currentUser);
   };
 
-  const enterDemoMode = () => {
+  const enterDemoMode = (accountId = 'demo-freshmart') => {
+    const safeId = typeof accountId === 'string' ? accountId : 'demo-freshmart';
     setAuthError('');
+    setDemoAccountId(safeId);
     setIsDemoMode(true);
   };
+
+  const switchDemoAccount = (accountId) => {
+    if (typeof accountId !== 'string') return;
+    setAuthError('');
+    setDemoAccountId(accountId);
+    setIsDemoMode(true);
+  };
+
+  const isAdmin = Boolean(
+    mongoUser?.role === 'ADMIN' || (isDemoMode && demoAccountId === 'demo-admin')
+  );
 
   const value = {
     currentUser,
     mongoUser,
     mongoBusiness,
     loading,
-    isAuthenticated: Boolean(currentUser),
+    isAuthenticated: Boolean(currentUser && mongoUser),
     isDemoMode,
+    demoAccountId,
+    isAdmin,
     authError,
     setAuthError,
     loginWithEmail,
@@ -172,6 +189,7 @@ export function AuthProvider({ children }) {
     logout,
     refreshProfile,
     enterDemoMode,
+    switchDemoAccount,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

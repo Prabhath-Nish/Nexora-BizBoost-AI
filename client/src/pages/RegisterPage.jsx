@@ -4,7 +4,7 @@ import { Button } from '../components/ui/Button';
 import { FormField, inputClass } from '../components/ui/FormField';
 import { useAuth } from '../hooks/useAuth';
 
-export function RegisterPage({ onGoLogin, onDemoMode }) {
+export function RegisterPage({ onGoLogin, onDemoMode, onSuccess }) {
   const { registerWithEmail, loginWithGoogle, authError } = useAuth();
   const [form, setForm] = useState({
     name: '',
@@ -45,6 +45,7 @@ export function RegisterPage({ onGoLogin, onDemoMode }) {
         email: form.email.trim(),
         password: form.password,
       });
+      onSuccess?.();
     } catch (err) {
       setLocalError(err.message);
     } finally {
@@ -56,7 +57,8 @@ export function RegisterPage({ onGoLogin, onDemoMode }) {
     setLocalError('');
     setSubmitting(true);
     try {
-      await loginWithGoogle();
+      const res = await loginWithGoogle();
+      if (!res?.redirected) onSuccess?.();
     } catch (err) {
       setLocalError(err.message);
     } finally {
@@ -181,7 +183,7 @@ export function RegisterPage({ onGoLogin, onDemoMode }) {
           Sign up with Google
         </Button>
 
-        <div className="space-y-2 text-center">
+        <div className="space-y-2.5 text-center">
           <p className="text-xs text-[#64748B]">
             Already have an account?{' '}
             <button
@@ -192,9 +194,39 @@ export function RegisterPage({ onGoLogin, onDemoMode }) {
               Sign in
             </button>
           </p>
-          <Button variant="ghost" size="sm" className="w-full" onClick={onDemoMode}>
-            Explore Offline Demo
-          </Button>
+          <div className="pt-2 border-t border-[#E2E8F0] space-y-1.5">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="w-full"
+              onClick={() => onDemoMode('demo-freshmart')}
+            >
+              Demo Customer: FreshMart Grocery
+            </Button>
+            <div className="grid grid-cols-3 gap-1.5">
+              <button
+                type="button"
+                onClick={() => onDemoMode('demo-bakery')}
+                className="px-2 py-1 text-[11px] font-medium rounded-lg border border-[#E2E8F0] bg-[#F6F8FC] text-[#334155] hover:border-[#1D7AFC] hover:text-[#1D7AFC]"
+              >
+                Bakery Demo
+              </button>
+              <button
+                type="button"
+                onClick={() => onDemoMode('demo-clothing')}
+                className="px-2 py-1 text-[11px] font-medium rounded-lg border border-[#E2E8F0] bg-[#F6F8FC] text-[#334155] hover:border-[#1D7AFC] hover:text-[#1D7AFC]"
+              >
+                Boutique Demo
+              </button>
+              <button
+                type="button"
+                onClick={() => onDemoMode('demo-admin')}
+                className="px-2 py-1 text-[11px] font-semibold rounded-lg border border-[#CBD5E1] bg-[#EFF6FF] text-[#1D7AFC] hover:bg-[#DBEAFE]"
+              >
+                Admin Demo
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>

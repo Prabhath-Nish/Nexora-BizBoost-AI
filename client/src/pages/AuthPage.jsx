@@ -99,7 +99,7 @@ export function AuthPage({ onAuthSuccess, onDemoMode, error, loading }) {
   );
 }
 
-export function BusinessOnboardingPage({ onCreateBusiness, loading, error }) {
+export function BusinessOnboardingPage({ onCreateBusiness, onSignOut, loading, error }) {
   const [form, setForm] = useState({
     businessName: '',
     businessType: 'Grocery Store',
@@ -193,6 +193,17 @@ export function BusinessOnboardingPage({ onCreateBusiness, loading, error }) {
           <Button type="submit" variant="primary" className="w-full" disabled={loading}>
             {loading ? 'Saving...' : 'Launch Dashboard'}
           </Button>
+          {onSignOut && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="w-full"
+              onClick={onSignOut}
+            >
+              Sign Out &amp; Return to Login
+            </Button>
+          )}
         </form>
       </div>
     </div>

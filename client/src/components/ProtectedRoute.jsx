@@ -1,8 +1,9 @@
 import React from 'react';
+import { Navigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { LoadingState } from './ui/StateViews';
 
-export function ProtectedRoute({ children, fallback }) {
+export function ProtectedRoute({ children }) {
   const { isAuthenticated, isDemoMode, loading } = useAuth();
 
   if (loading) {
@@ -14,7 +15,7 @@ export function ProtectedRoute({ children, fallback }) {
   }
 
   if (!isAuthenticated && !isDemoMode) {
-    return fallback || null;
+    return <Navigate to="/login" replace />;
   }
 
   return children;
