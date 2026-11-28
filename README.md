@@ -18,6 +18,21 @@
   <a href="#deployment-notes">Deployment</a>
 </p>
 
+<p align="center">
+  <img src="https://img.shields.io/badge/Status-In%20Development-orange?style=for-the-badge" alt="Development Status" />
+  <img src="https://img.shields.io/badge/AI-Powered-7C3AED?style=for-the-badge" alt="AI Powered" />
+  <img src="https://img.shields.io/badge/Platform-Web%20Application-2563EB?style=for-the-badge" alt="Web Application" />
+  <img src="https://img.shields.io/badge/Market-Sri%20Lanka-16A34A?style=for-the-badge" alt="Sri Lanka" />
+</p>
+
+<p align="center">
+  <a href="#-about-the-project">About</a> •
+  <a href="#-key-features">Features</a> •
+  <a href="#-technology-stack">Tech Stack</a> •
+  <a href="#-getting-started">Installation</a> •
+  <a href="#-roadmap">Roadmap</a>
+</p>
+
 ---
 
 ## What is BizBoost AI?
@@ -41,7 +56,7 @@ BizBoost AI is designed for everyday business owners and teams, including:
 
 ---
 
-## Key Features
+## 📌 About the Project
 
 ### 1. Public Website & Secure Sign-In
 - **Landing Page (`/`)**: Explains how BizBoost AI works, who it helps, and includes Privacy Policy (`/privacy-policy`) and Terms (`/terms`) pages.
@@ -67,9 +82,130 @@ BizBoost AI is designed for everyday business owners and teams, including:
   - **Users**: Search, filter by role (`OWNER`, `STAFF`, `ADMIN`), and activate or disable accounts.
   - **Businesses**: Monitor all registered businesses, product counts, stock status, income, and expenses.
 
+BizBoost AI is designed to help small business owners:
+
+- Simplify everyday business operations.
+- Monitor inventory and financial activities.
+- Create marketing content more efficiently.
+- Understand business performance.
+- Receive intelligent recommendations.
+- Make more informed business decisions.
+
+Initially designed with Sri Lankan small businesses in mind, the platform aims to make intelligent business management more accessible and practical.
+
+## 🎯 Vision
+
+To empower small businesses with accessible AI technology and transform the way they manage, understand, and grow their businesses.
+
+## 💡 Mission
+
+To provide an integrated, user-friendly business platform that combines management tools, useful insights, and AI assistance in one place.
+
 ---
 
-## Tech Stack
+## ✨ Key Features
+
+### 📊 1. Smart Business Dashboard
+
+A centralized dashboard that gives business owners an overview of their business activities.
+
+- Business performance overview.
+- Income and expense summaries.
+- Inventory statistics.
+- Low-stock indicators.
+- Marketing activity tracking.
+- Important business notifications.
+
+### 📦 2. Intelligent Inventory Management
+
+Manage products and monitor stock movements efficiently.
+
+- Product creation and management.
+- Stock-in and stock-out operations.
+- Stock adjustment and history.
+- Low-stock and out-of-stock alerts.
+- Minimum and target stock levels.
+- Suggested reorder quantities.
+- Product-level inventory tracking.
+
+### 💰 3. Financial Management
+
+Understand business finances through organized transaction tracking.
+
+- Income management.
+- Expense management.
+- Paid, unpaid, and partially paid transactions.
+- Payment history.
+- Outstanding payment tracking.
+- Financial summaries and reports.
+- Date-based financial analysis.
+
+### 📢 4. AI Marketing Assistant
+
+Create marketing materials and organize promotional activities with AI assistance.
+
+- AI-generated marketing ideas.
+- Weekly marketing plans.
+- Social media captions.
+- Promotional content.
+- Customer review reply suggestions.
+- Multilingual content generation.
+- Marketing activity management.
+
+### 🧠 5. AI Business Advisor
+
+Get business insights and actionable recommendations based on available business information.
+
+- Inventory recommendations.
+- Financial insights.
+- Marketing opportunities.
+- Business performance analysis.
+- Growth suggestions.
+- Supporting data for recommendations.
+
+### 🔔 6. Smart Notifications
+
+Stay informed about important business activities.
+
+- Low-stock alerts.
+- Out-of-stock notifications.
+- Marketing reminders.
+- Financial reminders.
+- Notification read status.
+- Notification resolution management.
+
+### 🔐 7. Secure Authentication
+
+Firebase Authentication is the selected authentication solution.
+
+Planned and supported authentication capabilities include:
+
+- Email and password authentication.
+- Google Sign-In.
+- Email verification.
+- Password reset.
+- Protected application routes.
+- Backend Firebase ID token verification.
+
+---
+
+## 🖥️ Application Preview
+
+The application is designed around a clean business dashboard and dedicated management pages.
+
+Add your actual application screenshots in `docs/screenshots/` as development progresses.
+
+| Dashboard | Inventory |
+|---|---|
+| `docs/screenshots/dashboard.png` | `docs/screenshots/inventory.png` |
+
+| Finance | AI Marketing |
+|---|---|
+| `docs/screenshots/finance.png` | `docs/screenshots/marketing.png` |
+
+---
+
+## 🛠️ Technology Stack
 
 | Layer | Technologies |
 | :--- | :--- |
@@ -79,7 +215,41 @@ BizBoost AI is designed for everyday business owners and teams, including:
 
 ---
 
-## Project Structure
+## 🏗️ System Architecture
+
+```mermaid
+flowchart TD
+    A[Business Owner] --> B[React Frontend]
+
+    B --> C[Firebase Authentication]
+    C -->|Firebase ID Token| D[Express Backend]
+
+    D --> E[Authentication Middleware]
+    E --> F[Business Logic and REST APIs]
+
+    F --> G[(MongoDB Atlas)]
+    F --> H[Gemini AI API]
+
+    G --> I[Business Data]
+    H --> J[AI Recommendations and Content]
+
+    I --> B
+    J --> B
+```
+
+### Architecture Overview
+
+- **React Frontend:** User interface and business management experience.
+- **Firebase Authentication:** User identity and authentication.
+- **Express Backend:** API endpoints, business logic, validation, and authorization.
+- **MongoDB Atlas:** Business profiles, products, financial records, and other application data.
+- **Gemini API:** AI-powered content generation and business insights.
+
+The backend verifies Firebase ID tokens before allowing access to protected business APIs.
+
+---
+
+## 📁 Project Structure
 
 ```text
 Nexora-BizBoost-AI/
@@ -108,6 +278,8 @@ Nexora-BizBoost-AI/
     └── .env.example            # Backend environment template
 ```
 
+*This is the intended project organization. Update it to reflect the actual repository structure.*
+
 ---
 
 ## Quick Start (Run Locally)
@@ -121,32 +293,72 @@ Nexora-BizBoost-AI/
 ### Step 1: Configure Environment Variables
 
 **Backend (`server/.env`)** — copy `server/.env.example` to `server/.env`:
+### Prerequisites
+
+Install the following:
+
+- Node.js (LTS version recommended).
+- npm.
+- Git.
+- MongoDB Atlas account or compatible MongoDB deployment.
+- Firebase project.
+- Google Gemini API key (when using AI features).
+
+### 1. Clone the Repository
+
+```bash
+git clone YOUR_GITHUB_REPOSITORY_URL
+cd BizBoost-AI
+```
+
+Replace the placeholder with your actual GitHub repository URL.
+
+### 2. Install Frontend Dependencies
+
+```bash
+cd client
+npm install
+```
+
+### 3. Install Backend Dependencies
+
+```bash
+cd ../server
+npm install
+```
+
+### 4. Configure Environment Variables
+
+Create `client/.env`:
+
 ```env
-NODE_ENV=development
-PORT=5000
-MONGODB_URI=your_mongodb_connection_string
-FIREBASE_PROJECT_ID=your_firebase_project_id
-FIREBASE_CLIENT_EMAIL=your_firebase_admin_client_email
-FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
-CORS_ORIGIN=http://localhost:5173
-GEMINI_API_KEY=your_gemini_api_key
+VITE_FIREBASE_API_KEY=
+VITE_FIREBASE_AUTH_DOMAIN=
+VITE_FIREBASE_PROJECT_ID=
+VITE_FIREBASE_STORAGE_BUCKET=
+VITE_FIREBASE_MESSAGING_SENDER_ID=
+VITE_FIREBASE_APP_ID=
+
+VITE_API_URL=http://localhost:5000/api
 ```
 
 **Frontend (`client/.env`)** — copy `client/.env.example` to `client/.env`:
 ```env
-VITE_API_BASE_URL=http://localhost:5000/api
-VITE_FIREBASE_API_KEY=your_web_api_key
-VITE_FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
-VITE_FIREBASE_PROJECT_ID=your_firebase_project_id
-VITE_FIREBASE_STORAGE_BUCKET=your_project.appspot.com
-VITE_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
-VITE_FIREBASE_APP_ID=your_app_id
+PORT=5000
+NODE_ENV=development
+
+MONGODB_URI=
+
+FIREBASE_PROJECT_ID=
+FIREBASE_CLIENT_EMAIL=
+FIREBASE_PRIVATE_KEY=
+
+GEMINI_API_KEY=
 ```
 
 ### Step 2: Start the Backend
 ```bash
 cd server
-npm install
 npm run dev
 ```
 The API will run at `http://localhost:5000/api` (health check: `GET /api/health`).
@@ -154,7 +366,6 @@ The API will run at `http://localhost:5000/api` (health check: `GET /api/health`
 ### Step 3: Start the Frontend
 ```bash
 cd client
-npm install
 npm run dev
 ```
 Open `http://localhost:5173` in your browser.
@@ -165,9 +376,28 @@ Open `http://localhost:5173` in your browser.
 
 To populate sample businesses, products, transactions, marketing plans, and Firebase Auth users, run:
 
+Security measures include:
+
+- Firebase Authentication for identity management.
+- Firebase Admin SDK for backend token verification.
+- Business-level data ownership checks.
+- Environment-based secret management.
+- Backend request validation using Zod.
+- API rate limiting.
+- Secure error handling.
+- Protection against unauthorized business data access.
+
+**Important:** Firebase service account credentials and Gemini API keys must remain on the backend. Do not expose private credentials in frontend code or public repositories.
+
+---
+
+## 🧪 Testing
+
+### Backend Tests
+
 ```bash
 cd server
-npm run seed:demo
+npm test
 ```
 
 You can then sign in with any of these ready-to-use accounts:
@@ -178,6 +408,8 @@ You can then sign in with any of these ready-to-use accounts:
 | **FreshMart Grocery** (Owner) | `owner@freshmart.lk` | `Demo@12345` |
 | **Ceylon Roast & Crumb** (Owner) | `nethmi@ceylonroast.lk` | `Demo@12345` |
 | **Serendib Style Boutique** (Owner) | `tharini@serendibstyle.lk` | `Demo@12345` |
+
+Run the tests and production build before submitting changes or deploying.
 
 ---
 
@@ -199,6 +431,31 @@ You can then sign in with any of these ready-to-use accounts:
 | `npm run preview` | Preview production build locally |
 | `npm test` | Run frontend test suite |
 
+### Deployment Configuration
+
+**Frontend – Vercel**
+
+Configure the frontend environment variables, including:
+
+```env
+VITE_API_URL=https://YOUR-RENDER-BACKEND-URL/api
+```
+
+**Backend – Render**
+
+Configure the backend environment variables:
+
+```env
+NODE_ENV=production
+MONGODB_URI=
+FIREBASE_PROJECT_ID=
+FIREBASE_CLIENT_EMAIL=
+FIREBASE_PRIVATE_KEY=
+GEMINI_API_KEY=
+```
+
+Use the actual public backend URL and configure CORS to allow your deployed frontend domain.
+
 ---
 
 ## API Overview
@@ -216,11 +473,82 @@ All endpoints are served under `/api`:
 - `/api/dashboard` & `/api/analytics` — Dashboard KPIs and financial analytics
 - `/api/admin` — Admin-only (`role === 'ADMIN'`) platform overview, user management, and business monitoring
 
+### Initial Market
+
+🇱🇰 Sri Lanka
+
+The platform is designed with the following local requirements in mind:
+
+- Sri Lankan Rupee (LKR) financial tracking.
+- Local small-business workflows.
+- English, Sinhala, and Tamil communication support.
+- Accessible and practical business management tools.
+
 ---
 
-## Deployment Notes
+## 🗺️ Development Roadmap
 
 - **Frontend (Vercel)**: `client/vercel.json` handles SPA route rewrites (`/(.*) -> /index.html`). Set `VITE_API_BASE_URL` in Vercel Environment Variables (or `client/.env.production`) to your live backend URL ending in `/api`.
 - **Backend (Render)**: Binds the HTTP port immediately on startup and connects to MongoDB Atlas with automatic retries. Add your Vercel domain(s) to `CORS_ORIGIN` if using custom domains.
 - **Firebase Google Sign-In**: Add your live Vercel domain under **Firebase Console → Authentication → Settings → Authorized domains**.
 - **Security**: Never commit `.env` files containing private keys, database URIs, or API secrets.
+
+- [x] Backend foundation.
+- [x] Authentication and business profile foundation (original implementation).
+- [x] Inventory management foundation.
+- [ ] Financial management.
+- [ ] Marketing management.
+- [ ] Firebase authentication migration.
+- [ ] AI Business Advisor integration.
+- [ ] Notification management.
+- [ ] Dashboard and analytics integration.
+- [ ] Complete frontend and backend integration.
+- [ ] Security and production testing.
+- [ ] Production deployment.
+
+---
+
+## 🤝 Contributing
+
+Suggestions, improvements, and contributions are welcome.
+
+1. Fork the repository.
+2. Create a new feature branch.
+3. Implement your changes.
+4. Run relevant tests.
+5. Commit your changes.
+6. Submit a pull request.
+
+---
+
+## 📌 Project Information
+
+| Item | Description |
+|---|---|
+| Project Name | BizBoost AI |
+| Category | AI-Powered Business Management Platform |
+| Initial Market | Sri Lanka |
+| Currency | LKR |
+| Frontend | React |
+| Backend | Node.js and Express |
+| Database | MongoDB Atlas |
+| AI | Google Gemini |
+| Tagline | Grow Smarter. Manage Better. |
+
+---
+
+## 📄 License
+
+This project is currently under development.
+
+An appropriate open-source or proprietary license should be added before distribution.
+
+---
+
+<p align="center">
+  <strong>🚀 BizBoost AI</strong>
+  <br />
+  Empowering Small Businesses Through Intelligent Technology.
+  <br /><br />
+  <strong>Grow Smarter. Manage Better.</strong>
+</p>
