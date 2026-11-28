@@ -25,6 +25,15 @@ async function request(path, options = {}, retried = false, overrideToken = null
       headers,
     });
   } catch {
+    const isRemoteBrowser =
+      typeof window !== 'undefined' &&
+      window.location.hostname !== 'localhost' &&
+      window.location.hostname !== '127.0.0.1';
+    if (isRemoteBrowser && API_BASE.includes('localhost')) {
+      throw new Error(
+        `Backend API URL is not configured for production (${API_BASE}). Set VITE_API_BASE_URL in Vercel Environment Variables to your live Render backend URL (ending in /api) and redeploy.`
+      );
+    }
     throw new Error(
       `Cannot connect to the BizBoost AI backend (${API_BASE}). Please ensure the server is running.`
     );
