@@ -7,6 +7,7 @@ import {
   Plus,
   Search,
   Download,
+  Info,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -19,6 +20,7 @@ import {
   PieChart,
   Pie,
   Cell,
+  Legend,
 } from 'recharts';
 import { SummaryCard } from '../components/ui/SummaryCard';
 import { StatusBadge } from '../components/ui/StatusBadge';
@@ -28,8 +30,12 @@ import { Modal } from '../components/ui/Modal';
 import { FormField, inputClass } from '../components/ui/FormField';
 import { formatLKR, formatLKRCompact } from '../utils/format';
 
-const EXPENSE_COLORS = ['#172554', '#2563EB', '#F59E0B', '#64748B', '#16A34A'];
+const EXPENSE_COLORS = ['#172554', '#2563EB', '#F59E0B', '#64748B', '#16A34A', '#DC2626'];
 
+const INCOME_CATEGORIES = ['Product Sales', 'Service Income', 'Other Income'];
+const EXPENSE_CATEGORIES = ['Stock Purchases', 'Rent', 'Electricity', 'Water', 'Transport', 'Salaries', 'Marketing', 'Other Expenses'];
+
+// ─── FINANCE OVERVIEW PAGE ────────────────────────────────────
 export function FinanceOverviewPage({ transactions, monthlySeries, onNavigate }) {
   const moneyIn = transactions
     .filter((t) => t.type === 'INCOME')
@@ -40,7 +46,7 @@ export function FinanceOverviewPage({ transactions, monthlySeries, onNavigate })
   const netBalance = moneyIn - moneyOut;
   const unpaid = transactions
     .filter((t) => t.type === 'INCOME' && t.status !== 'Paid')
-    .reduce((s, t) => s + (t.status === 'Unpaid' ? t.amount : Math.round(t.amount * 0.23)), 0);
+    .reduce((s, t) => s + (t.status === 'Unpaid' ? t.amount : Math.round(t.amount * 0.4)), 0);
 
   const expenseMap = {};
   transactions
@@ -50,43 +56,78 @@ export function FinanceOverviewPage({ transactions, monthlySeries, onNavigate })
     });
   const expenseBreakdown = Object.entries(expenseMap).map(([name, value]) => ({ name, value }));
 
+  const latestMonth = monthlySeries[monthlySeries.length - 1];
+  const prevMonth = monthlySeries[monthlySeries.length - 2];
+  const incomeGrowth = prevMonth
+    ? (((latestMonth.income - prevMonth.income) / prevMonth.income) * 100).toFixed(1)
+    : 0;
+
   return (
     <div className="space-y-6">
+      {/* Header */}
+      <div>
+        <h1 className="text-2xl font-bold text-[#0F172A] tracking-tight">Financial Overview</h1>
+        <p className="text-sm text-[#64748B] mt-1">
+          Understand your business income and expenses with clear financial summaries.
+        </p>
+      </div>
+
+      {/* Disclaimer */}
+      <div className="flex items-start gap-2 px-3 py-2.5 bg-[#FFFBEB] border border-[#FDE68A] rounded-xl text-xs text-[#92400E]">
+        <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+        <span>
+          <strong>Important:</strong> These are <em>recorded</em> figures based on entries you have made — not certified accounting reports. Net recorded amount = recorded income minus recorded expenses.
+        </span>
+      </div>
+
+      {/* Summary Cards */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
         <SummaryCard
-          title="Money In"
+          title="Recorded Income"
           value={formatLKRCompact(moneyIn)}
           icon={TrendingUp}
           tone="green"
           onClick={() => onNavigate('finance-income')}
         />
         <SummaryCard
-          title="Money Out"
+          title="Recorded Expenses"
           value={formatLKRCompact(moneyOut)}
           icon={Receipt}
           tone="red"
           onClick={() => onNavigate('finance-expenses')}
         />
         <SummaryCard
-          title="Net Balance"
+          title="Net Recorded Amount"
           value={formatLKRCompact(netBalance)}
-          subtitle="Based on recorded entries"
+          subtitle="Income minus expenses"
           icon={Wallet}
           tone="navy"
         />
         <SummaryCard
-          title="Unpaid"
+          title="Outstanding Payments"
           value={formatLKRCompact(unpaid)}
+          subtitle="Not yet received"
           icon={Clock}
           tone="orange"
           onClick={() => onNavigate('finance-income')}
         />
       </div>
 
+      {/* Charts */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         <div className="xl:col-span-2 bg-white border border-[#E2E8F0] rounded-xl p-5 shadow-xs">
-          <h3 className="text-base font-semibold text-[#0F172A] mb-4">Monthly Money In vs. Out</h3>
-          <div className="h-60">
+          <div className="flex items-center justify-between mb-1">
+            <div>
+              <h3 className="text-base font-semibold text-[#0F172A]">Monthly Income vs. Expenses</h3>
+              <p className="text-xs text-[#64748B]">
+                Income growth vs last month:{' '}
+                <span className={`font-semibold ${Number(incomeGrowth) >= 0 ? 'text-[#16A34A]' : 'text-[#DC2626]'}`}>
+                  {incomeGrowth > 0 ? '+' : ''}{incomeGrowth}%
+                </span>
+              </p>
+            </div>
+          </div>
+          <div className="h-64 mt-3">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={monthlySeries}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
@@ -97,16 +138,22 @@ export function FinanceOverviewPage({ transactions, monthlySeries, onNavigate })
                   tickLine={false}
                   tickFormatter={(v) => `${Math.round(v / 1000)}k`}
                 />
-                <Tooltip formatter={(val) => formatLKR(val)} />
-                <Bar dataKey="income" name="Money In" fill="#16A34A" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="expenses" name="Money Out" fill="#DC2626" radius={[6, 6, 0, 0]} />
+                <Tooltip
+                  formatter={(val, name) => [formatLKR(val), name]}
+                  contentStyle={{ backgroundColor: '#0F172A', border: 'none', borderRadius: '10px', color: '#fff', fontSize: '12px' }}
+                  itemStyle={{ color: '#fff' }}
+                  labelStyle={{ color: '#93C5FD', fontWeight: 600 }}
+                />
+                <Legend />
+                <Bar dataKey="income" name="Recorded Income" fill="#16A34A" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="expenses" name="Recorded Expenses" fill="#DC2626" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
         <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 shadow-xs">
-          <h3 className="text-base font-semibold text-[#0F172A] mb-3">Where Money Went</h3>
+          <h3 className="text-base font-semibold text-[#0F172A] mb-3">Expense Breakdown</h3>
           <div className="h-44">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -131,7 +178,7 @@ export function FinanceOverviewPage({ transactions, monthlySeries, onNavigate })
               <div key={item.name} className="flex items-center justify-between text-xs">
                 <span className="flex items-center gap-2 text-[#0F172A]">
                   <span
-                    className="w-2.5 h-2.5 rounded-full"
+                    className="w-2.5 h-2.5 rounded-full shrink-0"
                     style={{ backgroundColor: EXPENSE_COLORS[idx % EXPENSE_COLORS.length] }}
                   />
                   {item.name}
@@ -143,37 +190,58 @@ export function FinanceOverviewPage({ transactions, monthlySeries, onNavigate })
         </div>
       </div>
 
+      {/* Recent Transactions */}
       <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 shadow-xs">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-base font-semibold text-[#0F172A]">Recent Entries</h3>
+          <h3 className="text-base font-semibold text-[#0F172A]">Recent Transactions</h3>
           <Button variant="ghost" size="sm" onClick={() => onNavigate('finance-transactions')}>
             See All
           </Button>
         </div>
         <div className="divide-y divide-[#E2E8F0]">
-          {transactions.slice(0, 4).map((t) => (
+          {transactions.slice(0, 5).map((t) => (
             <div key={t.id} className="py-3 flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-sm font-medium text-[#0F172A] truncate">{t.description}</p>
                 <p className="text-xs text-[#64748B]">
-                  {t.category} • {t.date}
+                  {t.category} · {t.date} · {t.method}
                 </p>
               </div>
-              <p
-                className={`text-sm font-semibold tabular-nums shrink-0 ${
-                  t.type === 'INCOME' ? 'text-[#16A34A]' : 'text-[#DC2626]'
-                }`}
-              >
-                {t.type === 'INCOME' ? '+' : '-'} {formatLKRCompact(t.amount)}
-              </p>
+              <div className="text-right shrink-0 flex items-center gap-2">
+                <StatusBadge label={t.status} />
+                <p
+                  className={`text-sm font-semibold tabular-nums ${
+                    t.type === 'INCOME' ? 'text-[#16A34A]' : 'text-[#DC2626]'
+                  }`}
+                >
+                  {t.type === 'INCOME' ? '+' : '-'} {formatLKRCompact(t.amount)}
+                </p>
+              </div>
             </div>
           ))}
+        </div>
+      </div>
+
+      {/* Quick Financial Insight */}
+      <div className="bg-gradient-to-r from-[#EFF6FF] to-[#F0FDF4] border border-[#BFDBFE] rounded-xl p-5">
+        <div className="flex items-start gap-3">
+          <TrendingUp className="w-5 h-5 text-[#1D7AFC] shrink-0 mt-0.5" />
+          <div>
+            <p className="text-sm font-semibold text-[#0F172A]">Financial Insight (Demo)</p>
+            <p className="text-sm text-[#64748B] mt-1">
+              Your recorded income has grown by{' '}
+              <span className="font-semibold text-[#16A34A]">{incomeGrowth}%</span> compared
+              to last month. Stock Purchases represent your largest expense category. Consider
+              reviewing supplier prices quarterly to identify cost-saving opportunities.
+            </p>
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
+// ─── TRANSACTIONS LEDGER PAGE ─────────────────────────────────
 export function TransactionsLedgerPage({
   mode = 'ALL',
   transactions,
@@ -182,10 +250,11 @@ export function TransactionsLedgerPage({
 }) {
   const [search, setSearch] = useState('');
   const [dateFilter, setDateFilter] = useState('');
+  const [typeTabFilter, setTypeTabFilter] = useState('All');
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState({
     type: mode === 'EXPENSE' ? 'EXPENSE' : 'INCOME',
-    category: mode === 'EXPENSE' ? 'Inventory Restock' : 'Counter Sales',
+    category: mode === 'EXPENSE' ? 'Stock Purchases' : 'Product Sales',
     amount: '',
     status: 'Paid',
     method: 'Cash',
@@ -193,14 +262,35 @@ export function TransactionsLedgerPage({
     description: '',
   });
 
+  const pageTitle =
+    mode === 'INCOME' ? 'Income' :
+    mode === 'EXPENSE' ? 'Expenses' :
+    mode === 'REPORTS' ? 'Financial Reports' :
+    'Transactions';
+
+  const pageDesc =
+    mode === 'INCOME' ? 'Record and manage money received by your business.' :
+    mode === 'EXPENSE' ? 'Track your business spending and understand where your money goes.' :
+    mode === 'REPORTS' ? 'Review your financial performance and identify spending patterns.' :
+    'View and manage all your business financial records in one place.';
+
   const filtered = transactions.filter((t) => {
     const matchesMode = mode === 'ALL' || mode === 'REPORTS' || t.type === mode;
+    const matchesTabFilter =
+      typeTabFilter === 'All' ||
+      (typeTabFilter === 'Income' && t.type === 'INCOME') ||
+      (typeTabFilter === 'Expenses' && t.type === 'EXPENSE') ||
+      (typeTabFilter === 'Paid' && t.status === 'Paid') ||
+      (typeTabFilter === 'Unpaid' && t.status !== 'Paid');
     const matchesSearch =
       t.description.toLowerCase().includes(search.toLowerCase()) ||
       t.category.toLowerCase().includes(search.toLowerCase());
     const matchesDate = !dateFilter || t.date === dateFilter;
-    return matchesMode && matchesSearch && matchesDate;
+    return matchesMode && matchesTabFilter && matchesSearch && matchesDate;
   });
+
+  const totalIn = filtered.filter((t) => t.type === 'INCOME').reduce((s, t) => s + t.amount, 0);
+  const totalOut = filtered.filter((t) => t.type === 'EXPENSE').reduce((s, t) => s + t.amount, 0);
 
   const handleCreate = (e) => {
     e.preventDefault();
@@ -212,20 +302,30 @@ export function TransactionsLedgerPage({
 
   const columns = [
     { key: 'date', header: 'Date' },
-    { key: 'description', header: 'Note' },
+    {
+      key: 'type',
+      header: 'Type',
+      render: (t) => (
+        <span className={`text-xs font-semibold ${t.type === 'INCOME' ? 'text-[#16A34A]' : 'text-[#DC2626]'}`}>
+          {t.type === 'INCOME' ? 'Income' : 'Expense'}
+        </span>
+      ),
+    },
+    { key: 'description', header: 'Description' },
     { key: 'category', header: 'Category' },
     {
       key: 'status',
       header: 'Status',
       render: (t) => <StatusBadge label={t.status} />,
     },
+    { key: 'method', header: 'Method' },
     {
       key: 'amount',
       header: 'Amount',
       align: 'right',
       render: (t) => (
         <span
-          className={`font-semibold ${
+          className={`font-semibold tabular-nums ${
             t.type === 'INCOME' ? 'text-[#16A34A]' : 'text-[#DC2626]'
           }`}
         >
@@ -237,6 +337,33 @@ export function TransactionsLedgerPage({
 
   return (
     <div className="space-y-5">
+      {/* Header */}
+      <div>
+        <h1 className="text-2xl font-bold text-[#0F172A] tracking-tight">{pageTitle}</h1>
+        <p className="text-sm text-[#64748B] mt-1">{pageDesc}</p>
+      </div>
+
+      {/* Summary Row */}
+      {(mode === 'ALL' || mode === 'REPORTS') && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+          <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-xs">
+            <p className="text-xs text-[#64748B]">Recorded Income</p>
+            <p className="text-xl font-bold text-[#16A34A] mt-1 tabular-nums">{formatLKRCompact(totalIn)}</p>
+          </div>
+          <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-xs">
+            <p className="text-xs text-[#64748B]">Recorded Expenses</p>
+            <p className="text-xl font-bold text-[#DC2626] mt-1 tabular-nums">{formatLKRCompact(totalOut)}</p>
+          </div>
+          <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-xs">
+            <p className="text-xs text-[#64748B]">Net Recorded Amount</p>
+            <p className={`text-xl font-bold mt-1 tabular-nums ${totalIn - totalOut >= 0 ? 'text-[#0F172A]' : 'text-[#DC2626]'}`}>
+              {formatLKRCompact(totalIn - totalOut)}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Filter Bar */}
       <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3 flex-1">
           <div className="relative flex-1 min-w-[200px] max-w-sm">
@@ -245,18 +372,31 @@ export function TransactionsLedgerPage({
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search..."
+              placeholder="Search transactions..."
               aria-label="Search transactions"
               className="w-full h-10 pl-9 pr-3 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg"
             />
           </div>
           <input
             type="date"
-            aria-label="Filter date"
+            aria-label="Filter by date"
             value={dateFilter}
             onChange={(e) => setDateFilter(e.target.value)}
             className="h-10 px-3 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg"
           />
+          {(mode === 'ALL' || mode === 'REPORTS') && (
+            <select
+              value={typeTabFilter}
+              onChange={(e) => setTypeTabFilter(e.target.value)}
+              className="h-10 px-3 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg"
+            >
+              <option value="All">All</option>
+              <option value="Income">Income Only</option>
+              <option value="Expenses">Expenses Only</option>
+              <option value="Paid">Paid</option>
+              <option value="Unpaid">Unpaid / Partial</option>
+            </select>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
@@ -272,7 +412,7 @@ export function TransactionsLedgerPage({
               setForm((prev) => ({
                 ...prev,
                 type: mode === 'EXPENSE' ? 'EXPENSE' : 'INCOME',
-                category: mode === 'EXPENSE' ? 'Inventory Restock' : 'Counter Sales',
+                category: mode === 'EXPENSE' ? 'Stock Purchases' : 'Product Sales',
               }));
               setModalOpen(true);
             }}
@@ -283,12 +423,25 @@ export function TransactionsLedgerPage({
         </div>
       </div>
 
-      <DataTable columns={columns} data={filtered} />
+      <DataTable
+        columns={columns}
+        data={filtered}
+        emptyState={
+          <div className="bg-white border border-[#E2E8F0] rounded-xl p-10 text-center">
+            <TrendingUp className="w-10 h-10 text-[#94A3B8] mx-auto mb-3" />
+            <p className="text-sm font-semibold text-[#0F172A]">No transactions found</p>
+            <p className="text-xs text-[#64748B] mt-1 mb-4">
+              {search || dateFilter ? 'Try a different search or date.' : 'Start by recording your first income or expense.'}
+            </p>
+          </div>
+        }
+      />
 
+      {/* Add Entry Modal */}
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={form.type === 'INCOME' ? 'Add Money In' : 'Add Money Out'}
+        title={form.type === 'INCOME' ? 'Record Income' : 'Record Expense'}
       >
         <form onSubmit={handleCreate} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
@@ -296,11 +449,16 @@ export function TransactionsLedgerPage({
               <select
                 id="tx-type"
                 value={form.type}
-                onChange={(e) => setForm({ ...form, type: e.target.value })}
+                onChange={(e) => setForm({
+                  ...form,
+                  type: e.target.value,
+                  category: e.target.value === 'EXPENSE' ? 'Stock Purchases' : 'Product Sales',
+                })}
+                disabled={mode === 'INCOME' || mode === 'EXPENSE'}
                 className={inputClass}
               >
-                <option value="INCOME">Money In</option>
-                <option value="EXPENSE">Money Out</option>
+                <option value="INCOME">Income</option>
+                <option value="EXPENSE">Expense</option>
               </select>
             </FormField>
             <FormField id="tx-category" label="Category">
@@ -310,20 +468,9 @@ export function TransactionsLedgerPage({
                 onChange={(e) => setForm({ ...form, category: e.target.value })}
                 className={inputClass}
               >
-                {form.type === 'INCOME' ? (
-                  <>
-                    <option>Counter Sales</option>
-                    <option>Corporate Catering</option>
-                    <option>PickMe / Uber Eats</option>
-                  </>
-                ) : (
-                  <>
-                    <option>Inventory Restock</option>
-                    <option>Utilities</option>
-                    <option>Packaging & Supplies</option>
-                    <option>Staff & Wages</option>
-                  </>
-                )}
+                {(form.type === 'INCOME' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES).map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
               </select>
             </FormField>
           </div>
@@ -335,6 +482,7 @@ export function TransactionsLedgerPage({
                 type="number"
                 min="1"
                 required
+                placeholder="0"
                 value={form.amount}
                 onChange={(e) => setForm({ ...form, amount: e.target.value })}
                 className={inputClass}
@@ -352,12 +500,40 @@ export function TransactionsLedgerPage({
             </FormField>
           </div>
 
-          <FormField id="tx-desc" label="Short Note" required>
+          <div className="grid grid-cols-2 gap-3">
+            <FormField id="tx-status" label="Payment Status">
+              <select
+                id="tx-status"
+                value={form.status}
+                onChange={(e) => setForm({ ...form, status: e.target.value })}
+                className={inputClass}
+              >
+                <option value="Paid">Paid</option>
+                <option value="Unpaid">Unpaid</option>
+                <option value="Partial">Partially Paid</option>
+              </select>
+            </FormField>
+            <FormField id="tx-method" label="Payment Method">
+              <select
+                id="tx-method"
+                value={form.method}
+                onChange={(e) => setForm({ ...form, method: e.target.value })}
+                className={inputClass}
+              >
+                <option>Cash</option>
+                <option>Card</option>
+                <option>Bank Transfer</option>
+                <option>Mobile Wallet</option>
+              </select>
+            </FormField>
+          </div>
+
+          <FormField id="tx-desc" label="Description / Note" required>
             <input
               id="tx-desc"
               type="text"
               required
-              placeholder="e.g., Morning counter cash"
+              placeholder="e.g., Morning counter cash sales"
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
               className={inputClass}
@@ -369,7 +545,7 @@ export function TransactionsLedgerPage({
               Cancel
             </Button>
             <Button variant="primary" type="submit">
-              Save
+              Save Record
             </Button>
           </div>
         </form>

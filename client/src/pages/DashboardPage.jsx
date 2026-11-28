@@ -10,6 +10,9 @@ import {
   ArrowRight,
   CheckCircle2,
   Circle,
+  Info,
+  Plus,
+  FileText,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -48,22 +51,35 @@ export function DashboardPage({
 
   const lowStockProducts = products.filter((p) => p.currentStock <= p.minStock);
   const pendingTasks = marketingTasks.filter((t) => !t.completed);
+  const recentTransactions = transactions.slice(0, 4);
+
+  // Today's date display
+  const today = new Date();
+  const dateStr = today.toLocaleDateString('en-LK', {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
 
   return (
     <div className="space-y-6">
-      {/* Clean Header */}
+      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <p className="text-xs font-medium text-[#64748B]">{business.shortName} • Nov 28, 2026</p>
-          <h2 className="text-2xl font-bold text-[#0F172A] tracking-tight mt-0.5">
-            Good Morning, Kavinda!
-          </h2>
+          <p className="text-xs font-medium text-[#64748B]">
+            {business.shortName} • {dateStr}
+          </p>
+          <h1 className="text-2xl font-bold text-[#0F172A] tracking-tight mt-0.5">
+            Good Morning, Kavinda! 👋
+          </h1>
+          <p className="text-sm text-[#64748B] mt-0.5">
+            Here's what's happening with your business today.
+          </p>
         </div>
 
         <div className="flex items-center gap-2.5">
-          <label htmlFor="dashboard-range" className="sr-only">
-            Date range
-          </label>
+          <label htmlFor="dashboard-range" className="sr-only">Date range</label>
           <select
             id="dashboard-range"
             value={dateRange}
@@ -81,45 +97,54 @@ export function DashboardPage({
         </div>
       </div>
 
-      {/* 6 Crisp KPI Cards */}
+      {/* Demo Badge */}
+      <div className="flex items-center gap-2 px-3 py-2 bg-[#FFFBEB] border border-[#FDE68A] rounded-xl text-xs text-[#92400E] w-fit">
+        <Info className="w-3.5 h-3.5 shrink-0" />
+        <span>
+          <strong>Demo Data:</strong> All figures shown are sample data for FreshMart Grocery, Deraniyagala.
+        </span>
+      </div>
+
+      {/* 6 KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
         <SummaryCard
-          title="Money In"
+          title="Recorded Income"
           value={formatLKRCompact(moneyIn)}
           icon={TrendingUp}
           tone="green"
           onClick={() => onNavigate('finance-income')}
         />
         <SummaryCard
-          title="Money Out"
+          title="Recorded Expenses"
           value={formatLKRCompact(moneyOut)}
           icon={Receipt}
           tone="red"
           onClick={() => onNavigate('finance-expenses')}
         />
         <SummaryCard
-          title="Net Balance"
+          title="Net Recorded Amount"
           value={formatLKRCompact(netBalance)}
+          subtitle="Income minus expenses"
           icon={Wallet}
           tone="blue"
           onClick={() => onNavigate('finance-overview')}
         />
         <SummaryCard
-          title="Products"
+          title="Total Products"
           value={products.length}
           icon={Package}
           tone="blue"
           onClick={() => onNavigate('inventory-products')}
         />
         <SummaryCard
-          title="Low Stock"
+          title="Low / Out of Stock"
           value={lowStockProducts.length}
           icon={AlertTriangle}
           tone="orange"
           onClick={() => onNavigate('stock-alerts')}
         />
         <SummaryCard
-          title="Marketing Left"
+          title="Marketing Tasks Left"
           value={`${pendingTasks.length} of ${marketingTasks.length}`}
           icon={CheckSquare}
           tone="blue"
@@ -127,11 +152,14 @@ export function DashboardPage({
         />
       </div>
 
-      {/* Chart + Next Steps */}
+      {/* Chart + AI Next Steps */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         <div className="xl:col-span-2 bg-white border border-[#E2E8F0] rounded-2xl p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-base font-semibold text-[#0F172A]">Monthly Sales</h3>
+            <div>
+              <h3 className="text-base font-semibold text-[#0F172A]">Monthly Revenue</h3>
+              <p className="text-xs text-[#64748B]">Recorded income Jun–Nov 2026</p>
+            </div>
             <Button variant="ghost" size="sm" onClick={() => onNavigate('finance-overview')}>
               Details <ArrowRight className="w-3.5 h-3.5" />
             </Button>
@@ -159,7 +187,7 @@ export function DashboardPage({
                   itemStyle={{ color: '#FFFFFF' }}
                   labelStyle={{ color: '#93C5FD', fontWeight: 600 }}
                 />
-                <Bar dataKey="income" name="Money In" radius={[8, 8, 0, 0]}>
+                <Bar dataKey="income" name="Income" radius={[8, 8, 0, 0]}>
                   {monthlySeries.map((_, index) => (
                     <Cell
                       key={`cell-${index}`}
@@ -180,7 +208,10 @@ export function DashboardPage({
 
         <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex flex-col">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-base font-semibold text-[#0F172A]">Next Steps</h3>
+            <div>
+              <h3 className="text-base font-semibold text-[#0F172A]">AI Business Tips</h3>
+              <p className="text-xs text-[#64748B]">Based on your data</p>
+            </div>
             <Button variant="ghost" size="sm" onClick={() => onNavigate('ai-advisor')}>
               All Tips
             </Button>
@@ -208,33 +239,68 @@ export function DashboardPage({
         </div>
       </div>
 
-      {/* Bottom: Low Stock + Weekly Tasks */}
+      {/* Quick Actions */}
+      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+        <h3 className="text-base font-semibold text-[#0F172A] mb-3">Quick Actions</h3>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" onClick={() => onNavigate('inventory-add')}>
+            <Plus className="w-3.5 h-3.5" />
+            Add Product
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => onNavigate('finance-income')}>
+            <TrendingUp className="w-3.5 h-3.5" />
+            Record Income
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => onNavigate('finance-expenses')}>
+            <Receipt className="w-3.5 h-3.5" />
+            Record Expense
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => onNavigate('marketing-plans')}>
+            <Sparkles className="w-3.5 h-3.5" />
+            Marketing Plan
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => onNavigate('finance-reports')}>
+            <FileText className="w-3.5 h-3.5" />
+            View Reports
+          </Button>
+        </div>
+      </div>
+
+      {/* Bottom: Low Stock + Recent Transactions + Weekly Tasks */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Low Stock */}
         <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-base font-semibold text-[#0F172A]">Low Stock</h3>
+            <h3 className="text-base font-semibold text-[#0F172A]">Stock Alerts</h3>
             <Button variant="ghost" size="sm" onClick={() => onNavigate('stock-alerts')}>
-              Restock
+              Manage
             </Button>
           </div>
-          <div className="divide-y divide-[#E2E8F0]">
-            {lowStockProducts.map((item) => (
-              <div key={item.id} className="py-3 flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-[#0F172A] truncate">{item.name}</p>
-                  <p className="text-xs text-[#64748B]">
-                    {item.currentStock} {item.unit} left
-                  </p>
+          {lowStockProducts.length === 0 ? (
+            <p className="text-sm text-[#64748B] py-4 text-center">
+              All stock levels are healthy. No alerts right now.
+            </p>
+          ) : (
+            <div className="divide-y divide-[#E2E8F0]">
+              {lowStockProducts.slice(0, 5).map((item) => (
+                <div key={item.id} className="py-3 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-[#0F172A] truncate">{item.name}</p>
+                    <p className="text-xs text-[#64748B]">
+                      {item.currentStock} {item.unit} left · Min: {item.minStock}
+                    </p>
+                  </div>
+                  <StatusBadge label={getStockStatus(item)} />
                 </div>
-                <StatusBadge label={getStockStatus(item)} />
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
 
+        {/* This Week's Marketing Tasks */}
         <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-base font-semibold text-[#0F172A]">This Week&apos;s Tasks</h3>
+            <h3 className="text-base font-semibold text-[#0F172A]">This Week's Marketing</h3>
             <Button variant="ghost" size="sm" onClick={() => onNavigate('marketing-plans')}>
               Open
             </Button>
@@ -265,6 +331,38 @@ export function DashboardPage({
               </button>
             ))}
           </div>
+        </div>
+      </div>
+
+      {/* Recent Transactions */}
+      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-base font-semibold text-[#0F172A]">Recent Transactions</h3>
+          <Button variant="ghost" size="sm" onClick={() => onNavigate('finance-transactions')}>
+            See All
+          </Button>
+        </div>
+        <div className="divide-y divide-[#E2E8F0]">
+          {recentTransactions.map((t) => (
+            <div key={t.id} className="py-3 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-[#0F172A] truncate">{t.description}</p>
+                <p className="text-xs text-[#64748B]">
+                  {t.category} · {t.date} · {t.method}
+                </p>
+              </div>
+              <div className="text-right shrink-0">
+                <p
+                  className={`text-sm font-semibold tabular-nums ${
+                    t.type === 'INCOME' ? 'text-[#16A34A]' : 'text-[#DC2626]'
+                  }`}
+                >
+                  {t.type === 'INCOME' ? '+' : '-'} {formatLKRCompact(t.amount)}
+                </p>
+                <StatusBadge label={t.status} />
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </div>

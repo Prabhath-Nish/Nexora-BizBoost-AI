@@ -94,7 +94,7 @@ export function LandingPage({ onEnterApp }) {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-xs font-semibold text-[#0F172A]">Good Morning, Kavinda!</p>
-                    <p className="text-[11px] text-[#64748B]">Ceylon Roast &amp; Crumb • Nugegoda</p>
+                    <p className="text-[11px] text-[#64748B]">FreshMart Grocery • Deraniyagala</p>
                   </div>
                   <span className="px-2.5 py-1 rounded-full bg-[#EFF6FF] text-[#1D7AFC] text-[11px] font-semibold">
                     Live Preview
@@ -104,12 +104,12 @@ export function LandingPage({ onEnterApp }) {
                 {/* Mini KPI Row */}
                 <div className="grid grid-cols-2 gap-3">
                   <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
-                    <p className="text-[11px] text-[#64748B]">Money In</p>
+                    <p className="text-[11px] text-[#64748B]">Recorded Income</p>
                     <p className="text-lg font-bold text-[#0F172A] tabular-nums mt-0.5">
-                      LKR 156,600
+                      LKR 485,000
                     </p>
                     <span className="inline-block mt-1 px-1.5 py-0.5 rounded-full bg-emerald-50 text-[#16A34A] text-[10px] font-semibold">
-                      +12% this week
+                      +13% this month
                     </span>
                   </div>
                   <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
@@ -126,9 +126,9 @@ export function LandingPage({ onEnterApp }) {
                 {/* Mini Bar Chart mimicking reference image */}
                 <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-semibold text-[#0F172A]">Monthly Sales</span>
+                    <span className="text-xs font-semibold text-[#0F172A]">Monthly Revenue</span>
                     <span className="px-2 py-0.5 rounded-md bg-[#0F172A] text-white text-[10px] font-semibold">
-                      LKR 594k
+                      LKR 485k
                     </span>
                   </div>
                   <div className="flex items-end gap-2 h-20 pt-2">
