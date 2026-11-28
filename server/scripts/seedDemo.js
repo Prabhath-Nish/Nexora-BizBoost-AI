@@ -1,4 +1,5 @@
 import { connectDB, disconnectDB } from '../config/db.js';
+import { getFirebaseAuth, isFirebaseConfigured } from '../config/firebase.js';
 import { User } from '../models/User.js';
 import { Business } from '../models/Business.js';
 import { Product } from '../models/Product.js';
@@ -13,6 +14,7 @@ import { Notification } from '../models/Notification.js';
 
 const DEMO_ACCOUNTS = [
   {
+    password: process.env.DEMO_ADMIN_PASSWORD || 'Admin@12345',
     user: {
       firebaseUid: 'demo-uid-admin',
       name: 'Platform Admin',
@@ -25,6 +27,7 @@ const DEMO_ACCOUNTS = [
     business: null,
   },
   {
+    password: process.env.DEMO_CUSTOMER_PASSWORD || 'Demo@12345',
     user: {
       firebaseUid: 'demo-uid-freshmart',
       name: 'Kavinda Perera',
@@ -56,6 +59,7 @@ const DEMO_ACCOUNTS = [
     ],
   },
   {
+    password: process.env.DEMO_CUSTOMER_PASSWORD || 'Demo@12345',
     user: {
       firebaseUid: 'demo-uid-ceylonroast',
       name: 'Nethmi Jayawardena',
@@ -84,6 +88,7 @@ const DEMO_ACCOUNTS = [
     ],
   },
   {
+    password: process.env.DEMO_CUSTOMER_PASSWORD || 'Demo@12345',
     user: {
       firebaseUid: 'demo-uid-serendibstyle',
       name: 'Tharini Fernando',
@@ -113,14 +118,63 @@ const DEMO_ACCOUNTS = [
   },
 ];
 
+async function ensureFirebaseUser(userSpec, password) {
+  if (!isFirebaseConfigured()) {
+    return userSpec.firebaseUid;
+  }
+
+  const fbAuth = getFirebaseAuth();
+  try {
+    const existing = await fbAuth.getUserByEmail(userSpec.email);
+    await fbAuth.updateUser(existing.uid, {
+      password,
+      displayName: userSpec.name,
+      emailVerified: true,
+      disabled: !userSpec.isActive,
+    });
+    return existing.uid;
+  } catch (err) {
+    if (err?.code === 'auth/user-not-found') {
+      const created = await fbAuth.createUser({
+        email: userSpec.email,
+        password,
+        displayName: userSpec.name,
+        emailVerified: true,
+        disabled: !userSpec.isActive,
+      });
+      return created.uid;
+    }
+    throw err;
+  }
+}
+
 async function seed() {
   await connectDB();
   console.log('Connected to MongoDB. Seeding demo accounts...');
+  const fbEnabled = isFirebaseConfigured();
+  console.log(
+    fbEnabled
+      ? 'Firebase Admin SDK configured: provisioning Firebase Auth accounts...'
+      : 'Firebase Admin SDK not configured: seeding MongoDB only...'
+  );
 
   for (const entry of DEMO_ACCOUNTS) {
-    let user = await User.findOne({ firebaseUid: entry.user.firebaseUid });
+    const resolvedUid = await ensureFirebaseUser(entry.user, entry.password);
+
+    let user = await User.findOne({
+      $or: [{ email: entry.user.email }, { firebaseUid: resolvedUid }],
+    });
     if (!user) {
-      user = await User.create(entry.user);
+      user = await User.create({
+        ...entry.user,
+        firebaseUid: resolvedUid,
+        authProvider: 'password',
+      });
+    } else if (user.firebaseUid !== resolvedUid || user.role !== entry.user.role) {
+      user.firebaseUid = resolvedUid;
+      user.role = entry.user.role;
+      user.isActive = true;
+      await user.save();
     }
 
     if (!entry.business) continue;

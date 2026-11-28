@@ -213,7 +213,6 @@ export function InventoryProductsPage({
             value={categoryFilter}
             onChange={(e) => {
               setCategoryFilter(e.target.value);
-              setPage(1);
             }}
             className="h-10 px-3 text-sm bg-[#F6F8FC] border border-[#E2E8F0] rounded-lg"
           >
@@ -241,7 +240,7 @@ export function InventoryProductsPage({
 
       <DataTable
         columns={columns}
-        data={paginated}
+        data={filtered}
         emptyState={
           <EmptyState
             title="No products found"

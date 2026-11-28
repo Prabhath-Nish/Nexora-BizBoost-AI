@@ -214,32 +214,7 @@ export function Sidebar({
       </nav>
 
       {/* Footer Links */}
-      <div className="p-3 border-t border-[#E2E8F0] space-y-1.5">
-        {isDemoMode && demoAccounts.length > 0 && onSelectDemoAccount && (!collapsed || isMobile) && (
-          <div className="mb-2 p-2.5 rounded-xl bg-[#F6F8FC] border border-[#E2E8F0]">
-            <label
-              htmlFor={isMobile ? 'demo-account-mobile' : 'demo-account-desktop'}
-              className="block text-[10px] font-semibold uppercase tracking-wider text-[#64748B] mb-1"
-            >
-              Demo Account
-            </label>
-            <select
-              id={isMobile ? 'demo-account-mobile' : 'demo-account-desktop'}
-              value={demoAccountId}
-              onChange={(e) => {
-                onSelectDemoAccount(e.target.value);
-                if (isMobile) onCloseMobile();
-              }}
-              className="w-full h-8 px-2 text-xs font-medium bg-white border border-[#E2E8F0] rounded-lg text-[#0F172A] focus:outline-none focus:border-[#1D7AFC]"
-            >
-              {demoAccounts.map((acc) => (
-                <option key={acc.id} value={acc.id}>
-                  {acc.businessName} ({acc.role === 'ADMIN' ? 'Admin' : 'Customer'})
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
+      <div className="p-3 border-t border-[#E2E8F0] space-y-1">
         <button
           type="button"
           onClick={() => {

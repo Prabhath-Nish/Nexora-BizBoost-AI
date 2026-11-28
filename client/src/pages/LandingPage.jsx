@@ -26,8 +26,9 @@ import { Button } from '../components/ui/Button';
 import { useAuth } from '../hooks/useAuth';
 
 export function LandingPage() {
-  const { isAuthenticated, mongoBusiness } = useAuth();
-  const hasReadyDashboard = Boolean(isAuthenticated && mongoBusiness);
+  const { isAuthenticated, mongoBusiness, isAdmin } = useAuth();
+  const hasReadyDashboard = Boolean(isAuthenticated && (mongoBusiness || isAdmin));
+  const dashboardPath = isAdmin && !mongoBusiness ? '/admin' : '/dashboard';
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinks = [
@@ -67,7 +68,7 @@ export function LandingPage() {
 
           <div className="hidden md:flex items-center gap-2.5 shrink-0">
             {hasReadyDashboard ? (
-              <Link to="/dashboard">
+              <Link to={dashboardPath}>
                 <Button variant="primary" size="sm">
                   Dashboard
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -161,7 +162,7 @@ export function LandingPage() {
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link to={hasReadyDashboard ? '/dashboard' : '/register'}>
+              <Link to={hasReadyDashboard ? dashboardPath : '/register'}>
                 <Button variant="primary" size="lg">
                   {hasReadyDashboard ? 'Go to Dashboard' : 'Get Started Free'}
                   <ArrowRight className="w-4 h-4" />
@@ -477,7 +478,7 @@ export function LandingPage() {
             Start managing your business with intelligent tools designed for small business owners.
           </p>
           <div className="flex flex-wrap justify-center gap-3 pt-1">
-            <Link to={hasReadyDashboard ? '/dashboard' : '/register'}>
+            <Link to={hasReadyDashboard ? dashboardPath : '/register'}>
               <Button variant="primary" size="lg">
                 {hasReadyDashboard ? 'Open Dashboard' : 'Create Free Account'}
                 <ArrowRight className="w-4 h-4" />

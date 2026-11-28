@@ -29,6 +29,10 @@ export function mapFirebaseAuthError(err) {
       return 'Too many attempts. Please wait a few minutes and try again.';
     case 'auth/popup-closed-by-user':
       return 'Google Sign-In was cancelled before completion.';
+    case 'auth/unauthorized-domain': {
+      const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+      return `Google Sign-In is blocked on "${host}". Add "${host}" in Firebase Console -> Authentication -> Settings -> Authorized domains.`;
+    }
     case 'auth/network-request-failed':
       return 'Network error. Please check your internet connection.';
     default:
