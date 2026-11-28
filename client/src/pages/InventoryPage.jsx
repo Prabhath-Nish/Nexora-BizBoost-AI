@@ -12,6 +12,7 @@ import {
   ArrowUpFromLine,
   CheckCircle2,
   Sparkles,
+  ArrowUpDown,
 } from 'lucide-react';
 import { SummaryCard } from '../components/ui/SummaryCard';
 import { StatusBadge } from '../components/ui/StatusBadge';
@@ -31,6 +32,11 @@ export function InventoryProductsPage({
 }) {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [sortBy, setSortBy] = useState('name');
+  const [page, setPage] = useState(1);
+  const pageSize = 5;
+
   const [moveModal, setMoveModal] = useState(null);
   const [moveQty, setMoveQty] = useState('1');
   const [moveReason, setMoveReason] = useState('');
@@ -38,6 +44,7 @@ export function InventoryProductsPage({
   const categories = ['All', ...Array.from(new Set(products.map((p) => p.category)))];
 
   const totalProducts = products.length;
+  const inStockCount = products.filter((p) => p.currentStock > p.minStock).length;
   const lowStockCount = products.filter(
     (p) => p.currentStock > 0 && p.currentStock <= p.minStock
   ).length;
@@ -47,13 +54,24 @@ export function InventoryProductsPage({
     0
   );
 
-  const filtered = products.filter((p) => {
-    const matchesSearch =
-      p.name.toLowerCase().includes(search.toLowerCase()) ||
-      p.sku.toLowerCase().includes(search.toLowerCase());
-    const matchesCat = categoryFilter === 'All' || p.category === categoryFilter;
-    return matchesSearch && matchesCat;
-  });
+  const filtered = products
+    .filter((p) => {
+      const matchesSearch =
+        p.name.toLowerCase().includes(search.toLowerCase()) ||
+        p.sku.toLowerCase().includes(search.toLowerCase());
+      const matchesCat = categoryFilter === 'All' || p.category === categoryFilter;
+      const matchesStatus = statusFilter === 'All' || getStockStatus(p) === statusFilter;
+      return matchesSearch && matchesCat && matchesStatus;
+    })
+    .sort((a, b) => {
+      if (sortBy === 'stock') return a.currentStock - b.currentStock;
+      if (sortBy === 'price') return b.sellingPrice - a.sellingPrice;
+      return a.name.localeCompare(b.name);
+    });
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginated = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   const handleConfirmMove = (e) => {
     e.preventDefault();
@@ -77,19 +95,30 @@ export function InventoryProductsPage({
       render: (p) => (
         <div>
           <p className="font-medium text-[#0F172A]">{p.name}</p>
-          <p className="text-xs text-[#64748B]">{p.category}</p>
+          <p className="text-xs text-[#64748B]">
+            {p.sku} • {p.category}
+          </p>
         </div>
       ),
     },
     {
       key: 'currentStock',
-      header: 'In Stock',
+      header: 'Stock / Min',
       align: 'right',
       render: (p) => (
-        <span className="font-semibold text-[#0F172A]">
-          {p.currentStock} {p.unit}
+        <span>
+          <span className="font-semibold text-[#0F172A]">{p.currentStock}</span>{' '}
+          <span className="text-xs text-[#64748B]">
+            / {p.minStock} {p.unit}
+          </span>
         </span>
       ),
+    },
+    {
+      key: 'purchasePrice',
+      header: 'Cost',
+      align: 'right',
+      render: (p) => formatLKRCompact(p.purchasePrice),
     },
     {
       key: 'sellingPrice',
@@ -104,7 +133,7 @@ export function InventoryProductsPage({
     },
     {
       key: 'actions',
-      header: 'Quick Update',
+      header: 'Actions',
       align: 'right',
       render: (p) => (
         <div className="inline-flex items-center gap-1.5">
@@ -128,14 +157,14 @@ export function InventoryProductsPage({
             type="button"
             onClick={() => onEditProduct(p)}
             aria-label={`Edit ${p.name}`}
-            className="p-2 rounded-lg text-[#64748B] hover:text-[#2563EB]"
+            className="p-2 rounded-lg text-[#64748B] hover:text-[#1D7AFC]"
           >
             <Edit2 className="w-4 h-4" />
           </button>
           <button
             type="button"
             onClick={() => onDeleteProduct(p.id)}
-            aria-label={`Remove ${p.name}`}
+            aria-label={`Delete ${p.name}`}
             className="p-2 rounded-lg text-[#64748B] hover:text-[#DC2626]"
           >
             <Trash2 className="w-4 h-4" />
@@ -147,31 +176,38 @@ export function InventoryProductsPage({
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-        <SummaryCard title="Products" value={totalProducts} icon={Package} tone="blue" />
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-4">
+        <SummaryCard title="Total Products" value={totalProducts} icon={Package} tone="blue" />
+        <SummaryCard title="In Stock" value={inStockCount} icon={CheckCircle2} tone="green" />
         <SummaryCard title="Low Stock" value={lowStockCount} icon={AlertTriangle} tone="orange" />
         <SummaryCard title="Out of Stock" value={outOfStockCount} icon={XCircle} tone="red" />
-        <SummaryCard title="Stock Value" value={formatLKRCompact(totalValue)} icon={Wallet} tone="navy" />
+        <SummaryCard title="Stock Value" value={formatLKRCompact(totalValue)} icon={Wallet} tone="blue" />
       </div>
 
-      <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex flex-col sm:flex-row gap-3 flex-1">
-          <div className="relative flex-1 max-w-sm">
+      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-4 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2.5 flex-1">
+          <div className="relative flex-1 min-w-[180px] max-w-xs">
             <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-3" />
             <input
               type="search"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search products..."
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search name or SKU..."
               aria-label="Search products"
-              className="w-full h-10 pl-9 pr-3 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg"
+              className="w-full h-10 pl-9 pr-3 text-sm bg-[#F6F8FC] border border-[#E2E8F0] rounded-lg"
             />
           </div>
           <select
             aria-label="Category"
             value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            className="h-10 px-3 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg"
+            onChange={(e) => {
+              setCategoryFilter(e.target.value);
+              setPage(1);
+            }}
+            className="h-10 px-3 text-sm bg-[#F6F8FC] border border-[#E2E8F0] rounded-lg"
           >
             {categories.map((c) => (
               <option key={c} value={c}>
@@ -179,6 +215,33 @@ export function InventoryProductsPage({
               </option>
             ))}
           </select>
+          <select
+            aria-label="Stock status"
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value);
+              setPage(1);
+            }}
+            className="h-10 px-3 text-sm bg-[#F6F8FC] border border-[#E2E8F0] rounded-lg"
+          >
+            <option value="All">All Statuses</option>
+            <option value="In Stock">In Stock</option>
+            <option value="Low Stock">Low Stock</option>
+            <option value="Out of Stock">Out of Stock</option>
+          </select>
+          <div className="flex items-center gap-1.5">
+            <ArrowUpDown className="w-4 h-4 text-[#64748B]" />
+            <select
+              aria-label="Sort products"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="h-10 px-3 text-sm bg-[#F6F8FC] border border-[#E2E8F0] rounded-lg"
+            >
+              <option value="name">Sort: Name</option>
+              <option value="stock">Sort: Lowest Stock</option>
+              <option value="price">Sort: Highest Price</option>
+            </select>
+          </div>
         </div>
         <Button variant="primary" onClick={onNavigateAdd}>
           <Plus className="w-4 h-4" />
@@ -188,11 +251,11 @@ export function InventoryProductsPage({
 
       <DataTable
         columns={columns}
-        data={filtered}
+        data={paginated}
         emptyState={
           <EmptyState
             title="No products found"
-            description="Try another search or add a new product."
+            description="No products found. Add your first product to start tracking your inventory."
             actionLabel="Add Product"
             onAction={onNavigateAdd}
           />
@@ -203,7 +266,7 @@ export function InventoryProductsPage({
               <div>
                 <p className="font-semibold text-sm text-[#0F172A]">{p.name}</p>
                 <p className="text-xs text-[#64748B]">
-                  {p.currentStock} {p.unit} left
+                  {p.sku} • {p.currentStock} {p.unit} left
                 </p>
               </div>
               <StatusBadge label={getStockStatus(p)} />
@@ -223,10 +286,36 @@ export function InventoryProductsPage({
         )}
       />
 
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between text-xs text-[#64748B]">
+          <span>
+            Page {safePage} of {totalPages} ({filtered.length} products)
+          </span>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              Previous
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
+
       <Modal
         open={Boolean(moveModal)}
         onClose={() => setMoveModal(null)}
-        title={moveModal ? `${moveModal.type === 'IN' ? 'Add Stock' : 'Remove Stock'}: ${moveModal.product.name}` : ''}
+        title={moveModal ? `${moveModal.type === 'IN' ? 'Stock IN' : 'Stock OUT'}: ${moveModal.product.name}` : ''}
       >
         <form onSubmit={handleConfirmMove} className="space-y-4">
           <FormField id="move-qty" label="Quantity" required>
@@ -240,11 +329,11 @@ export function InventoryProductsPage({
               required
             />
           </FormField>
-          <FormField id="move-reason" label="Note (optional)">
+          <FormField id="move-reason" label="Reason">
             <input
               id="move-reason"
               type="text"
-              placeholder={moveModal?.type === 'IN' ? 'e.g., Supplier delivery' : 'e.g., Daily sales'}
+              placeholder={moveModal?.type === 'IN' ? 'e.g., Supplier delivery' : 'e.g., Retail sales'}
               value={moveReason}
               onChange={(e) => setMoveReason(e.target.value)}
               className={inputClass}
@@ -264,18 +353,19 @@ export function InventoryProductsPage({
   );
 }
 
-export function ProductFormPage({ initialProduct, onSave, onCancel }) {
+export function ProductFormPage({ initialProduct, existingSkus = [], onSave, onCancel }) {
   const [form, setForm] = useState(
     initialProduct || {
       name: '',
-      category: 'Coffee & Tea',
+      category: 'Grains & Staples',
       sku: '',
-      unit: 'pcs',
+      unit: 'pack',
       purchasePrice: '',
       sellingPrice: '',
       currentStock: '',
-      minStock: '5',
-      targetStock: '20',
+      minStock: '10',
+      targetStock: '30',
+      description: '',
     }
   );
   const [errors, setErrors] = useState({});
@@ -283,11 +373,21 @@ export function ProductFormPage({ initialProduct, onSave, onCancel }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     const nextErrors = {};
-    if (!form.name.trim()) nextErrors.name = 'Required';
+    if (!form.name.trim()) nextErrors.name = 'Product name is required.';
+    if (!form.sku.trim()) nextErrors.sku = 'SKU is required.';
+    else if (
+      existingSkus.includes(form.sku.trim().toUpperCase()) &&
+      form.sku.trim().toUpperCase() !== initialProduct?.sku?.toUpperCase()
+    ) {
+      nextErrors.sku = 'This SKU already exists.';
+    }
     if (form.purchasePrice === '' || Number(form.purchasePrice) < 0)
-      nextErrors.purchasePrice = 'Enter valid cost';
+      nextErrors.purchasePrice = 'Enter valid purchase price.';
+    if (form.sellingPrice === '' || Number(form.sellingPrice) < 0)
+      nextErrors.sellingPrice = 'Enter valid selling price.';
     if (form.currentStock === '' || Number(form.currentStock) < 0)
-      nextErrors.currentStock = 'Enter valid quantity';
+      nextErrors.currentStock = 'Enter valid quantity.';
+
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
       return;
@@ -295,8 +395,9 @@ export function ProductFormPage({ initialProduct, onSave, onCancel }) {
 
     onSave({
       ...form,
+      sku: form.sku.trim().toUpperCase(),
       purchasePrice: Number(form.purchasePrice),
-      sellingPrice: Number(form.sellingPrice) || 0,
+      sellingPrice: Number(form.sellingPrice),
       currentStock: Number(form.currentStock),
       minStock: Number(form.minStock) || 0,
       targetStock: Number(form.targetStock) || 0,
@@ -304,10 +405,13 @@ export function ProductFormPage({ initialProduct, onSave, onCancel }) {
   };
 
   return (
-    <div className="max-w-2xl bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-xs">
-      <h2 className="text-lg font-semibold text-[#0F172A] mb-5">
-        {initialProduct ? `Edit: ${initialProduct.name}` : 'Add Product'}
+    <div className="max-w-2xl bg-white border border-[#E2E8F0] rounded-2xl p-6 shadow-xs">
+      <h2 className="text-lg font-semibold text-[#0F172A]">
+        {initialProduct ? `Edit Product: ${initialProduct.name}` : 'Add New Product'}
       </h2>
+      <p className="text-xs text-[#64748B] mt-0.5 mb-5">
+        Add product information to maintain accurate inventory records.
+      </p>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -320,6 +424,19 @@ export function ProductFormPage({ initialProduct, onSave, onCancel }) {
               className={inputClass}
             />
           </FormField>
+          <FormField id="pf-sku" label="SKU" required error={errors.sku}>
+            <input
+              id="pf-sku"
+              type="text"
+              placeholder="e.g., PRD008"
+              value={form.sku}
+              onChange={(e) => setForm({ ...form, sku: e.target.value })}
+              className={inputClass}
+            />
+          </FormField>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <FormField id="pf-category" label="Category">
             <select
               id="pf-category"
@@ -327,24 +444,12 @@ export function ProductFormPage({ initialProduct, onSave, onCancel }) {
               onChange={(e) => setForm({ ...form, category: e.target.value })}
               className={inputClass}
             >
-              <option>Coffee & Tea</option>
-              <option>Dairy & Alternatives</option>
-              <option>Bakery</option>
-              <option>Syrups & Flavors</option>
-              <option>Packaging</option>
+              <option>Grains &amp; Staples</option>
+              <option>Dairy &amp; Beverages</option>
+              <option>Cooking Essentials</option>
+              <option>Snacks &amp; Biscuits</option>
+              <option>Household</option>
             </select>
-          </FormField>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <FormField id="pf-sku" label="Code / SKU (optional)">
-            <input
-              id="pf-sku"
-              type="text"
-              value={form.sku}
-              onChange={(e) => setForm({ ...form, sku: e.target.value })}
-              className={inputClass}
-            />
           </FormField>
           <FormField id="pf-unit" label="Unit">
             <select
@@ -353,18 +458,17 @@ export function ProductFormPage({ initialProduct, onSave, onCancel }) {
               onChange={(e) => setForm({ ...form, unit: e.target.value })}
               className={inputClass}
             >
-              <option value="pcs">pcs</option>
               <option value="pack">pack</option>
               <option value="bag">bag</option>
               <option value="bottle">bottle</option>
-              <option value="sleeve">sleeve</option>
+              <option value="pcs">pcs</option>
               <option value="kg">kg</option>
             </select>
           </FormField>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <FormField id="pf-purchase" label="Buying Cost (LKR)" required error={errors.purchasePrice}>
+          <FormField id="pf-purchase" label="Purchase Price (LKR)" required error={errors.purchasePrice}>
             <input
               id="pf-purchase"
               type="number"
@@ -374,7 +478,7 @@ export function ProductFormPage({ initialProduct, onSave, onCancel }) {
               className={inputClass}
             />
           </FormField>
-          <FormField id="pf-selling" label="Selling Price (LKR)">
+          <FormField id="pf-selling" label="Selling Price (LKR)" required error={errors.sellingPrice}>
             <input
               id="pf-selling"
               type="number"
@@ -387,7 +491,7 @@ export function ProductFormPage({ initialProduct, onSave, onCancel }) {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <FormField id="pf-current" label="Current Stock" required error={errors.currentStock}>
+          <FormField id="pf-current" label="Current Quantity" required error={errors.currentStock}>
             <input
               id="pf-current"
               type="number"
@@ -398,7 +502,7 @@ export function ProductFormPage({ initialProduct, onSave, onCancel }) {
               className={inputClass}
             />
           </FormField>
-          <FormField id="pf-min" label="Alert Below">
+          <FormField id="pf-min" label="Minimum Stock">
             <input
               id="pf-min"
               type="number"
@@ -408,7 +512,7 @@ export function ProductFormPage({ initialProduct, onSave, onCancel }) {
               className={inputClass}
             />
           </FormField>
-          <FormField id="pf-target" label="Full Stock Goal">
+          <FormField id="pf-target" label="Target Stock">
             <input
               id="pf-target"
               type="number"
@@ -419,6 +523,16 @@ export function ProductFormPage({ initialProduct, onSave, onCancel }) {
             />
           </FormField>
         </div>
+
+        <FormField id="pf-desc" label="Product Description">
+          <textarea
+            id="pf-desc"
+            rows={2}
+            value={form.description}
+            onChange={(e) => setForm({ ...form, description: e.target.value })}
+            className={inputClass}
+          />
+        </FormField>
 
         <div className="flex justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
           <Button variant="outline" onClick={onCancel}>
@@ -433,93 +547,123 @@ export function ProductFormPage({ initialProduct, onSave, onCancel }) {
   );
 }
 
-export function StockAlertsPage({ products, onResolveRestock }) {
+export function StockAlertsPage({ products, resolvedCount = 0, onResolveRestock, onViewProduct }) {
   const alertProducts = products.filter((p) => p.currentStock <= p.minStock);
-
-  if (alertProducts.length === 0) {
-    return (
-      <EmptyState
-        icon={CheckCircle2}
-        title="All stock looks good"
-        description="Nothing is running low right now."
-      />
-    );
-  }
+  const outCount = alertProducts.filter((p) => p.currentStock <= 0).length;
+  const lowCount = alertProducts.filter((p) => p.currentStock > 0).length;
 
   return (
-    <div className="space-y-4">
-      {alertProducts.map((p) => {
-        const status = getStockStatus(p);
-        const suggestedQty = Math.max(0, p.targetStock - p.currentStock);
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+        <SummaryCard title="Critical Alerts" value={outCount} icon={XCircle} tone="red" />
+        <SummaryCard title="Low Stock" value={lowCount} icon={AlertTriangle} tone="orange" />
+        <SummaryCard title="Out of Stock" value={outCount} icon={Package} tone="red" />
+        <SummaryCard title="Resolved Alerts" value={resolvedCount} icon={CheckCircle2} tone="green" />
+      </div>
 
-        return (
-          <div
-            key={p.id}
-            className="bg-white border border-[#E2E8F0] rounded-xl p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-          >
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2">
-                <StatusBadge label={status} />
-                <span className="text-xs text-[#64748B]">
-                  {p.currentStock} left • Reorder +{suggestedQty} {p.unit}
-                </span>
+      {alertProducts.length === 0 ? (
+        <EmptyState
+          icon={CheckCircle2}
+          title="All stock looks good"
+          description="No products are below their minimum stock level."
+        />
+      ) : (
+        <div className="space-y-4">
+          {alertProducts.map((p) => {
+            const status = getStockStatus(p);
+            const suggestedQty = Math.max(0, p.targetStock - p.currentStock);
+
+            return (
+              <div
+                key={p.id}
+                className="bg-white border border-[#E2E8F0] rounded-2xl p-5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+              >
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusBadge label={status} />
+                    <span className="text-xs text-[#64748B]">
+                      Current: <strong className="text-[#0F172A]">{p.currentStock}</strong> • Min:{' '}
+                      {p.minStock} • Target: {p.targetStock} • Suggested Reorder:{' '}
+                      <strong className="text-[#1D7AFC]">{suggestedQty}</strong>
+                    </span>
+                  </div>
+                  <h3 className="text-base font-semibold text-[#0F172A]">{p.name}</h3>
+                  <p className="text-xs text-[#64748B] flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-[#1D7AFC] shrink-0" />
+                    {p.aiReorderNote}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <Button variant="outline" size="sm" onClick={() => onViewProduct(p)}>
+                    View Product
+                  </Button>
+                  <Button
+                    variant="success"
+                    size="sm"
+                    onClick={() => onResolveRestock(p.id, suggestedQty)}
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    Record Stock In (+{suggestedQty})
+                  </Button>
+                </div>
               </div>
-              <h3 className="text-base font-semibold text-[#0F172A]">{p.name}</h3>
-              <p className="text-xs text-[#64748B] flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
-                {p.aiReorderNote}
-              </p>
-            </div>
-
-            <Button
-              variant="success"
-              size="md"
-              className="shrink-0"
-              onClick={() => onResolveRestock(p.id, suggestedQty)}
-            >
-              <CheckCircle2 className="w-4 h-4" />
-              Restock +{suggestedQty}
-            </Button>
-          </div>
-        );
-      })}
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
 
 export function StockHistoryPage({ movements }) {
+  const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('All');
   const [dateFilter, setDateFilter] = useState('');
 
   const filtered = movements.filter((m) => {
+    const matchesSearch = m.productName.toLowerCase().includes(search.toLowerCase());
     const matchesType = typeFilter === 'All' || m.type === typeFilter;
     const matchesDate = !dateFilter || m.timestamp.startsWith(dateFilter);
-    return matchesType && matchesDate;
+    return matchesSearch && matchesType && matchesDate;
   });
 
   const columns = [
     { key: 'productName', header: 'Product' },
     {
       key: 'type',
-      header: 'Type',
+      header: 'Movement',
       render: (m) => <StatusBadge label={m.type} />,
     },
     { key: 'quantity', header: 'Qty', align: 'right' },
-    { key: 'updatedStock', header: 'New Stock', align: 'right' },
-    { key: 'reason', header: 'Note' },
-    { key: 'timestamp', header: 'Time' },
+    { key: 'previousStock', header: 'Prev', align: 'right' },
+    { key: 'updatedStock', header: 'Updated', align: 'right' },
+    { key: 'reason', header: 'Reason' },
+    { key: 'recordedBy', header: 'By' },
+    { key: 'timestamp', header: 'Date' },
   ];
 
   return (
     <div className="space-y-4">
-      <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-xs flex flex-wrap items-center gap-3">
+      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-4 shadow-xs flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-[180px] max-w-xs">
+          <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-3" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Filter by product..."
+            aria-label="Filter by product"
+            className="w-full h-10 pl-9 pr-3 text-sm bg-[#F6F8FC] border border-[#E2E8F0] rounded-lg"
+          />
+        </div>
         <select
           aria-label="Filter movement"
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
-          className="h-10 px-3 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg"
+          className="h-10 px-3 text-sm bg-[#F6F8FC] border border-[#E2E8F0] rounded-lg"
         >
-          <option value="All">All</option>
+          <option value="All">All Movements</option>
           <option value="IN">Stock IN</option>
           <option value="OUT">Stock OUT</option>
           <option value="ADJUSTMENT">Adjustment</option>
@@ -529,7 +673,7 @@ export function StockHistoryPage({ movements }) {
           aria-label="Filter date"
           value={dateFilter}
           onChange={(e) => setDateFilter(e.target.value)}
-          className="h-10 px-3 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg"
+          className="h-10 px-3 text-sm bg-[#F6F8FC] border border-[#E2E8F0] rounded-lg"
         />
       </div>
 
