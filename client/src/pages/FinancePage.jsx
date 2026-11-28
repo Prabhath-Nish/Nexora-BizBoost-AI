@@ -8,6 +8,8 @@ import {
   Search,
   Download,
   Info,
+  Edit2,
+  Trash2,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -297,6 +299,21 @@ export function TransactionsLedgerPage({
   const totalIn = filtered.filter((t) => t.type === 'INCOME').reduce((s, t) => s + t.amount, 0);
   const totalOut = filtered.filter((t) => t.type === 'EXPENSE').reduce((s, t) => s + t.amount, 0);
 
+  const openEdit = (t) => {
+    setEditingTx(t);
+    setForm({
+      type: t.type || 'INCOME',
+      category: t.category || 'Product Sales',
+      amount: String(t.amount ?? ''),
+      status: t.status || 'Paid',
+      method: t.method || 'Cash',
+      date: t.date || '2026-11-28',
+      description: t.description || '',
+      notes: t.notes || '',
+    });
+    setModalOpen(true);
+  };
+
   const handleCreate = (e) => {
     e.preventDefault();
     if (!form.amount || Number(form.amount) <= 0) return;
@@ -305,6 +322,7 @@ export function TransactionsLedgerPage({
     } else {
       onAddTransaction({ ...form, amount: Number(form.amount) });
     }
+    setEditingTx(null);
     setModalOpen(false);
   };
 
@@ -321,7 +339,6 @@ export function TransactionsLedgerPage({
     },
     { key: 'description', header: 'Description' },
     { key: 'category', header: 'Category' },
-    { key: 'method', header: 'Method' },
     {
       key: 'status',
       header: 'Status',
@@ -445,6 +462,7 @@ export function TransactionsLedgerPage({
           <Button
             variant="primary"
             onClick={() => {
+              setEditingTx(null);
               setForm((prev) => ({
                 ...prev,
                 type: mode === 'EXPENSE' ? 'EXPENSE' : 'INCOME',
@@ -479,7 +497,7 @@ export function TransactionsLedgerPage({
         onClose={() => setModalOpen(false)}
         title={form.type === 'INCOME' ? 'Record Income' : 'Record Expense'}
       >
-        <form onSubmit={handleSave} className="space-y-4">
+        <form onSubmit={handleCreate} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <FormField id="tx-type" label="Type">
               <select
