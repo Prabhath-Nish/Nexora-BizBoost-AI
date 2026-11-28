@@ -12,6 +12,9 @@ import productRoutes from './routes/product.routes.js';
 import inventoryRoutes from './routes/inventory.routes.js';
 import transactionRoutes from './routes/transaction.routes.js';
 import financeRoutes from './routes/finance.routes.js';
+import marketingRoutes from './routes/marketing.routes.js';
+import advisorRoutes from './routes/advisor.routes.js';
+import notificationRoutes from './routes/notification.routes.js';
 
 export function createApp() {
   const app = express();
@@ -42,6 +45,9 @@ export function createApp() {
   app.use('/api/inventory', inventoryRoutes);
   app.use('/api/transactions', transactionRoutes);
   app.use('/api/finance', financeRoutes);
+  app.use('/api/marketing', marketingRoutes);
+  app.use('/api/advisor', advisorRoutes);
+  app.use('/api/notifications', notificationRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
